@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from fitness.models import TrainingPlan
+from fitness.models import TrainingPlan, Workout
 
 
 class TrainingPlanSerializer(serializers.ModelSerializer):
@@ -34,3 +34,41 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
             user=self.context['request'].user,
             **validated_data,
         )
+
+
+class WorkoutSerializer(serializers.ModelSerializer):
+    day_order = serializers.IntegerField(min_value=1)
+
+    class Meta:
+        model = Workout
+        fields = ['id', 'name', 'day_order']
+        read_only_fields = ['id']
+
+    def validate_name(self, value):
+        workouts = Workout.objects.filter(
+            plan=self.context['plan'],
+            name=value,
+        )
+        if self.instance:
+            workouts = workouts.exclude(pk=self.instance.pk)
+        if workouts.exists():
+            raise serializers.ValidationError(
+                'A workout with this name already exists in this plan.'
+            )
+        return value
+
+    def validate_day_order(self, value):
+        plan = self.context['plan']
+        if value > plan.days_per_week:
+            raise serializers.ValidationError(
+                'Workout day cannot exceed the plan days per week.'
+            )
+
+        workouts = Workout.objects.filter(plan=plan, day_order=value)
+        if self.instance:
+            workouts = workouts.exclude(pk=self.instance.pk)
+        if workouts.exists():
+            raise serializers.ValidationError(
+                'A workout already exists for this day.'
+            )
+        return value
