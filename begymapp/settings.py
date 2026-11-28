@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-q@d+hgly%gh157c!o_qg)8lk3gnn3@5)zj-8i9nfy8%xbjnb)1
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['10.0.2.2', 'localhost', '127.0.0.1']
 
 AUTH_USER_MODEL = 'fitness.AppUser'
 

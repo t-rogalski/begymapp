@@ -63,6 +63,7 @@ class LoginSerializer(TokenObtainPairSerializer):
         data = super().validate(attrs)
         self.user.last_login = timezone.now()
         self.user.save(update_fields=['last_login'])
+        data['user'] = RegisterSerializer(self.user).data
         return data
 
 
