@@ -43,9 +43,10 @@ class AppUser(AbstractBaseUser):
     class ExperienceLevel(models.TextChoices):
         BEGINNER = 'beginner', 'Beginner'
         INTERMEDIATE = 'intermediate', 'Intermediate'
+        ADVANCED = 'advanced', 'Advanced'
 
     class Goal(models.TextChoices):
-        MUSCLE_GAIN = 'muscle_gain', 'Muscle gain'
+        HYPERTROPHY = 'hypertrophy', 'Hypertrophy'
         STRENGTH = 'strength', 'Strength'
 
     username = models.CharField(max_length=100, unique=True)
@@ -58,7 +59,7 @@ class AppUser(AbstractBaseUser):
     experience_level = models.CharField(
         max_length=20, choices=ExperienceLevel.choices)
     goal = models.CharField(
-        max_length=20, choices=Goal.choices, default=Goal.MUSCLE_GAIN)
+        max_length=20, choices=Goal.choices, default=Goal.HYPERTROPHY)
     available_equipment = models.JSONField(default=list)
     injuries = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
