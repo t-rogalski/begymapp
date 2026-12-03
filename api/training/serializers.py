@@ -64,11 +64,10 @@ class WorkoutSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 'Workout day cannot exceed the plan days per week.'
             )
-
-        workouts = Workout.objects.filter(plan=plan, day_order=value)
-        if self.instance:
-            workouts = workouts.exclude(pk=self.instance.pk)
-        if workouts.exists():
+        if self.instance is None and Workout.objects.filter(
+            plan=plan,
+            day_order=value,
+        ).exists():
             raise serializers.ValidationError(
                 'A workout already exists for this day.'
             )

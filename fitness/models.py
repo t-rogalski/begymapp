@@ -114,7 +114,6 @@ class Workout(models.Model):
 
     class Meta:
         db_table = 'workout'
-        unique_together = [('plan', 'day_order')]
 
     def __str__(self):
         return f'{self.plan}: {self.name}'
