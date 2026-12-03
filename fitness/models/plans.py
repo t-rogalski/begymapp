@@ -1,0 +1,46 @@
+from django.db import models
+
+from .users import AppUser
+
+
+class TrainingPlan(models.Model):
+    user = models.ForeignKey(AppUser, on_delete=models.CASCADE)
+    name = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)
+    days_per_week = models.PositiveSmallIntegerField()
+    mesocycle_weeks = models.PositiveSmallIntegerField()
+
+    class Meta:
+        db_table = 'training_plan'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'name'],
+                name='unique_training_plan_name_per_user',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.user} - {self.name}'
+
+
+class Workout(models.Model):
+    plan = models.ForeignKey(TrainingPlan, on_delete=models.CASCADE)
+    name = models.CharField(max_length=100)
+    day_order = models.PositiveSmallIntegerField()
+
+    class Meta:
+        db_table = 'workout'
+
+    def __str__(self):
+        return f'{self.plan}: {self.name}'
+
+
+class Muscle(models.Model):
+    name = models.CharField(max_length=50, unique=True)
+    muscle_group = models.CharField(max_length=50)
+
+    class Meta:
+        db_table = 'muscle'
+
+    def __str__(self):
+        return self.name

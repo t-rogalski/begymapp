@@ -122,6 +122,10 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
         source='exercise',
         queryset=Exercise.objects.all(),
     )
+    loading_scheme = serializers.CharField(
+        source='exercise.loading_scheme',
+        read_only=True,
+    )
     target_sets = serializers.IntegerField(min_value=1, max_value=32767)
     rep_min = serializers.IntegerField(min_value=1, max_value=32767)
     rep_max = serializers.IntegerField(min_value=1, max_value=32767)
@@ -138,6 +142,7 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'exercise_id',
+            'loading_scheme',
             'position',
             'target_sets',
             'rep_min',
