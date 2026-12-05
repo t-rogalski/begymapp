@@ -2,6 +2,8 @@ from django.db import models
 from django.db.models import Q
 
 from .exercises import WorkoutExercise
+
+
 class WorkoutExerciseWeekPrescription(models.Model):
     workout_exercise = models.ForeignKey(
         WorkoutExercise,
@@ -12,7 +14,7 @@ class WorkoutExerciseWeekPrescription(models.Model):
     target_sets = models.PositiveSmallIntegerField()
     rep_min = models.PositiveSmallIntegerField()
     rep_max = models.PositiveSmallIntegerField()
-    target_rir = models.PositiveSmallIntegerField()
+    target_rir = models.PositiveSmallIntegerField(blank=True, null=True)
     rest_seconds = models.PositiveSmallIntegerField()
 
     class Meta:

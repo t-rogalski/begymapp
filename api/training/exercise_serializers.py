@@ -2,9 +2,9 @@ from django.db.models import Max
 from rest_framework import serializers
 
 from fitness.models import (
+    AppUser,
     Exercise,
     WorkoutExercise,
-    WorkoutExerciseWeekPrescription,
 )
 
 
@@ -68,7 +68,12 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
         max_value=32767,
         required=False,
     )
-    target_rir = serializers.IntegerField(min_value=0, max_value=4)
+    target_rir = serializers.IntegerField(
+        min_value=0,
+        max_value=4,
+        allow_null=True,
+        required=False,
+    )
     rest_seconds = serializers.IntegerField(min_value=0, max_value=32767)
 
     class Meta:
@@ -89,25 +94,28 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         week_number = self.context.get('week_number')
-        if week_number is None or not instance.workout.plan.is_generated:
-            return data
-
-        prescription = next(
-            (
-                item
-                for item in instance.weekly_prescriptions.all()
-                if item.week_number == week_number
-            ),
-            None,
-        )
-        if prescription is not None:
-            data.update({
-                'target_sets': prescription.target_sets,
-                'rep_min': prescription.rep_min,
-                'rep_max': prescription.rep_max,
-                'target_rir': prescription.target_rir,
-                'rest_seconds': prescription.rest_seconds,
-            })
+        if week_number is not None and instance.workout.plan.is_generated:
+            prescription = next(
+                (
+                    item
+                    for item in instance.weekly_prescriptions.all()
+                    if item.week_number == week_number
+                ),
+                None,
+            )
+            if prescription is not None:
+                data.update({
+                    'target_sets': prescription.target_sets,
+                    'rep_min': prescription.rep_min,
+                    'rep_max': prescription.rep_max,
+                    'target_rir': prescription.target_rir,
+                    'rest_seconds': prescription.rest_seconds,
+                })
+        if (
+            instance.workout.plan.experience_level
+            == AppUser.ExperienceLevel.BEGINNER
+        ):
+            data['target_rir'] = None
         return data
 
     def validate_exercise_id(self, value):
@@ -139,6 +147,11 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
                 'rep_max': 'Maximum reps must be greater than or equal to '
                 'minimum reps.',
             })
+        if (
+            self.context['workout'].plan.experience_level
+            == AppUser.ExperienceLevel.BEGINNER
+        ):
+            attrs['target_rir'] = None
         return attrs
 
     def validate_position(self, value):
@@ -165,33 +178,3 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
                 })
             validated_data['position'] = last_position + 1
         return super().create(validated_data)
-
-
-class WorkoutExerciseWeekPrescriptionSerializer(
-    serializers.ModelSerializer,
-):
-    week_number = serializers.IntegerField(min_value=1)
-    target_sets = serializers.IntegerField(min_value=1, max_value=32767)
-    rep_min = serializers.IntegerField(min_value=1, max_value=32767)
-    rep_max = serializers.IntegerField(min_value=1, max_value=32767)
-    target_rir = serializers.IntegerField(min_value=0, max_value=4)
-    rest_seconds = serializers.IntegerField(min_value=0, max_value=32767)
-
-    class Meta:
-        model = WorkoutExerciseWeekPrescription
-        fields = [
-            'week_number',
-            'target_sets',
-            'rep_min',
-            'rep_max',
-            'target_rir',
-            'rest_seconds',
-        ]
-
-    def validate(self, attrs):
-        if attrs['rep_max'] < attrs['rep_min']:
-            raise serializers.ValidationError({
-                'rep_max': 'Maksymalna liczba powtórzeń nie może być '
-                'mniejsza od minimalnej.',
-            })
-        return attrs

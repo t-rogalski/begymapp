@@ -158,6 +158,8 @@ class WorkoutExercise(models.Model):
     rep_min = models.PositiveSmallIntegerField()
     rep_max = models.PositiveSmallIntegerField()
     target_rir = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
         validators=[MinValueValidator(0), MaxValueValidator(4)],
     )
     rest_seconds = models.PositiveSmallIntegerField()

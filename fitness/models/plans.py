@@ -9,6 +9,11 @@ class TrainingPlan(models.Model):
     name = models.CharField(max_length=100)
     created_at = models.DateTimeField(auto_now_add=True)
     days_per_week = models.PositiveSmallIntegerField()
+    experience_level = models.CharField(
+        max_length=20,
+        choices=AppUser.ExperienceLevel.choices,
+        default=AppUser.ExperienceLevel.INTERMEDIATE,
+    )
     mesocycle_weeks = models.PositiveSmallIntegerField(
         blank=True,
         null=True,

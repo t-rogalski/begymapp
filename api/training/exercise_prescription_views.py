@@ -12,7 +12,9 @@ from fitness.models import (
     WorkoutExerciseWeekPrescription,
 )
 
-from .exercise_serializers import WorkoutExerciseWeekPrescriptionSerializer
+from .exercise_prescription_serializers import (
+    WorkoutExerciseWeekPrescriptionSerializer,
+)
 
 
 @api_view(['GET', 'PUT'])
@@ -56,6 +58,7 @@ def workout_exercise_week_prescriptions(
     serializer = WorkoutExerciseWeekPrescriptionSerializer(
         data=request.data,
         many=True,
+        context={'experience_level': plan.experience_level},
     )
     serializer.is_valid(raise_exception=True)
     weeks = [item['week_number'] for item in serializer.validated_data]

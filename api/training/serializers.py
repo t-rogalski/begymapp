@@ -1,13 +1,14 @@
 from rest_framework import serializers
 
-from fitness.models import (
-    TrainingPlan,
-    Workout,
-)
+from fitness.models import AppUser, TrainingPlan, Workout
 
 
 class TrainingPlanSerializer(serializers.ModelSerializer):
     days_per_week = serializers.IntegerField(min_value=1)
+    experience_level = serializers.ChoiceField(
+        choices=AppUser.ExperienceLevel.choices,
+        required=False,
+    )
     mesocycle_weeks = serializers.IntegerField(
         min_value=1,
         allow_null=True,
@@ -22,6 +23,7 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
             'name',
             'created_at',
             'days_per_week',
+            'experience_level',
             'mesocycle_weeks',
             'is_generated',
             'is_active',
@@ -44,9 +46,21 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
             )
         return value
 
+    def validate_experience_level(self, value):
+        if self.instance is not None:
+            raise serializers.ValidationError(
+                'Poziomu doświadczenia planu nie można edytować.',
+            )
+        return value
+
     def create(self, validated_data):
+        user = self.context['request'].user
         return TrainingPlan.objects.create(
-            user=self.context['request'].user,
+            user=user,
+            experience_level=validated_data.pop(
+                'experience_level',
+                user.experience_level,
+            ),
             **validated_data,
         )
 
