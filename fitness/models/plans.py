@@ -8,7 +8,11 @@ class TrainingPlan(models.Model):
     name = models.CharField(max_length=100)
     created_at = models.DateTimeField(auto_now_add=True)
     days_per_week = models.PositiveSmallIntegerField()
-    mesocycle_weeks = models.PositiveSmallIntegerField()
+    mesocycle_weeks = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+    )
+    is_generated = models.BooleanField(default=False)
 
     class Meta:
         db_table = 'training_plan'

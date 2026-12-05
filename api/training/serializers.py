@@ -6,7 +6,11 @@ from fitness.models import Exercise, TrainingPlan, Workout, WorkoutExercise
 
 class TrainingPlanSerializer(serializers.ModelSerializer):
     days_per_week = serializers.IntegerField(min_value=1)
-    mesocycle_weeks = serializers.IntegerField(min_value=1)
+    mesocycle_weeks = serializers.IntegerField(
+        min_value=1,
+        allow_null=True,
+        required=False,
+    )
 
     class Meta:
         model = TrainingPlan
@@ -16,8 +20,9 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
             'created_at',
             'days_per_week',
             'mesocycle_weeks',
+            'is_generated',
         ]
-        read_only_fields = ['id', 'created_at']
+        read_only_fields = ['id', 'created_at', 'is_generated']
 
     def validate_name(self, value):
         user = self.context['request'].user
