@@ -18,6 +18,7 @@ class WorkoutLog(models.Model):
     date = models.DateField()
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+    plan_week = models.PositiveSmallIntegerField(null=True, blank=True)
     notes = models.TextField(blank=True)
 
     class Meta:

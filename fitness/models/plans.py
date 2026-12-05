@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Q
 
 from .users import AppUser
 
@@ -13,6 +14,7 @@ class TrainingPlan(models.Model):
         null=True,
     )
     is_generated = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=False)
 
     class Meta:
         db_table = 'training_plan'
@@ -20,6 +22,11 @@ class TrainingPlan(models.Model):
             models.UniqueConstraint(
                 fields=['user', 'name'],
                 name='unique_training_plan_name_per_user',
+            ),
+            models.UniqueConstraint(
+                fields=['user'],
+                condition=Q(is_active=True),
+                name='unique_active_training_plan_per_user',
             ),
         ]
 

@@ -1,6 +1,6 @@
 from django.urls import include, path
 
-from api.training.views import exercise_detail, exercise_list
+from api.training.exercise_views import exercise_detail, exercise_list
 
 urlpatterns = [
     path('auth/', include('api.authentication.urls')),
