@@ -58,6 +58,38 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
 
 
+class ProfileSerializer(serializers.ModelSerializer):
+    birth_year = serializers.IntegerField(
+        validators=[validate_birth_year],
+        required=False,
+    )
+    height_cm = serializers.IntegerField(
+        validators=[validate_height_cm],
+        required=False,
+    )
+    weight_kg = serializers.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        validators=[validate_weight_kg],
+        required=False,
+    )
+    available_equipment = serializers.ListField(
+        child=serializers.CharField(),
+        required=False,
+    )
+
+    class Meta:
+        model = AppUser
+        fields = [
+            'birth_year',
+            'height_cm',
+            'weight_kg',
+            'experience_level',
+            'goal',
+            'available_equipment',
+        ]
+
+
 class LoginSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
         data = super().validate(attrs)

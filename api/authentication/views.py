@@ -7,6 +7,7 @@ from drf_spectacular.utils import extend_schema
 
 from .serializers import (
     ChangePasswordSerializer,
+    ProfileSerializer,
     RegisterSerializer,
     LoginSerializer,
     LogoutSerializer,
@@ -43,6 +44,23 @@ def login(request):
     serializer = LoginSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     return Response(serializer.validated_data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    request=ProfileSerializer,
+    responses={200: RegisterSerializer},
+)
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def update_profile(request):
+    serializer = ProfileSerializer(
+        request.user,
+        data=request.data,
+        partial=True,
+    )
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(RegisterSerializer(request.user).data, status=status.HTTP_200_OK)
 
 
 @extend_schema(
