@@ -3,8 +3,9 @@ from django.utils import timezone
 from fitness.models import Exercise
 
 from .exercise_scoring import rank_exercises
-from .prescription_rules import resolve_goal
+from .prescription_rules import STRENGTH, resolve_goal
 from .set_balancer import balance_weekly_sets
+from .slot_candidates import MIN_POOL, role_pools
 from .slot_prescription import slot_prescriptions
 from .split_templates import (
     REST,
@@ -28,18 +29,18 @@ def generate_plan(*, training_days, experience_level, user_form_data):
             'day_number': day_number,
             'week_day': week_days.get(workout['day_name']),
             'name': workout['day_name'],
-            'slots': [
-                _generate_slot(
-                    slot, candidates, user_form_data,
-                    context=week_context[(day_number - 1, slot['order'])],
-                    goal=goal, experience_level=experience_level,
-                )
-                for slot in workout['slots']
-            ],
+            'slots': _generate_slots(
+                workout['slots'], candidates, user_form_data,
+                contexts={
+                    slot['order']: week_context[(day_number - 1, slot['order'])]
+                    for slot in workout['slots']
+                },
+                goal=goal, experience_level=experience_level,
+            ),
         }
         for day_number, workout in enumerate(template['workouts'], start=1)
     ]
-    balance_weekly_sets(days)
+    balance_weekly_sets(days, grow_accessories=goal != STRENGTH)
 
     return {
         'name': f'Plan generatora {timezone.localtime():%d.%m.%Y %H:%M:%S}',
@@ -90,13 +91,35 @@ def _load_candidates(workouts):
     }
 
 
-def _generate_slot(slot, candidates, user_form_data, *, context, goal, experience_level):
+def _generate_slots(slots, candidates, user_form_data, *, contexts, goal, experience_level):
+    """Generate a workout's slots without repeating an exercise in it."""
+    used = set()
+    generated = []
+    for slot in slots:
+        generated.append(_generate_slot(
+            slot, candidates, user_form_data, used,
+            context=contexts[slot['order']], goal=goal,
+            experience_level=experience_level,
+        ))
+        if generated[-1]['selected_exercise']:
+            used.add(generated[-1]['selected_exercise']['exercise'].id)
+    return generated
+
+
+def _rank_for_slot(slot, candidates, user_form_data, used):
+    """Pick from exercises of the slot's role; adjacent roles only fill gaps."""
+    preferred, fallback = role_pools(candidates.get(slot['pattern'], []), slot['role'], used)
+    ranked = rank_exercises(preferred, slot['order'], user_form_data)
+    if len(ranked) < MIN_POOL:
+        ranked += rank_exercises(
+            fallback, slot['order'], user_form_data, limit=MIN_POOL - len(ranked),
+        )
+    return ranked
+
+
+def _generate_slot(slot, candidates, user_form_data, used, *, context, goal, experience_level):
     pattern = slot['pattern']
-    recommendations = rank_exercises(
-        candidates.get(pattern, []),
-        slot['order'],
-        user_form_data,
-    )
+    recommendations = _rank_for_slot(slot, candidates, user_form_data, used)
     selected = recommendations[0] if recommendations else None
     prescription, rep_prescription, time_prescription = slot_prescriptions(
         context, goal, selected, experience_level,
@@ -104,6 +127,7 @@ def _generate_slot(slot, candidates, user_form_data, *, context, goal, experienc
     return {
         'order': slot['order'],
         'movement_pattern': pattern,
+        'role': slot['role'],
         'selected_exercise': selected,
         'alternatives': recommendations[1:],
         'prescription': prescription,

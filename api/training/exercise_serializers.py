@@ -7,6 +7,8 @@ from fitness.models import (
     WorkoutExercise,
 )
 
+from .rep_range import rep_field, validate_rep_range
+
 
 class ExerciseSerializer(serializers.ModelSerializer):
     """Exercise with its muscle weight map.
@@ -33,6 +35,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
             'movement_pattern',
             'exercise_role',
             'equipment',
+            'rir_only',
             'laterality',
             'sfr',
             'skill_requirement',
@@ -66,9 +69,13 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
         source='exercise.loading_scheme',
         read_only=True,
     )
+    rir_only = serializers.BooleanField(
+        source='exercise.rir_only',
+        read_only=True,
+    )
     target_sets = serializers.IntegerField(min_value=1, max_value=32767)
-    rep_min = serializers.IntegerField(min_value=1, max_value=32767)
-    rep_max = serializers.IntegerField(min_value=1, max_value=32767)
+    rep_min = rep_field()
+    rep_max = rep_field()
     position = serializers.IntegerField(
         min_value=1,
         max_value=32767,
@@ -88,6 +95,7 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
             'id',
             'exercise_id',
             'loading_scheme',
+            'rir_only',
             'position',
             'target_sets',
             'rep_min',
@@ -140,19 +148,15 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
-        rep_min = attrs.get(
-            'rep_min',
-            self.instance.rep_min if self.instance else None,
+        exercise = attrs.get(
+            'exercise',
+            self.instance.exercise if self.instance else None,
         )
-        rep_max = attrs.get(
-            'rep_max',
-            self.instance.rep_max if self.instance else None,
+        validate_rep_range(
+            attrs,
+            rir_only=bool(exercise and exercise.rir_only),
+            instance=self.instance,
         )
-        if rep_min is not None and rep_max is not None and rep_max < rep_min:
-            raise serializers.ValidationError({
-                'rep_max': 'Maximum reps must be greater than or equal to '
-                'minimum reps.',
-            })
         if (
             self.context['workout'].plan.experience_level
             == AppUser.ExperienceLevel.BEGINNER

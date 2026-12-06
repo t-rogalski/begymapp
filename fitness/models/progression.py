@@ -12,8 +12,8 @@ class WorkoutExerciseWeekPrescription(models.Model):
     )
     week_number = models.PositiveSmallIntegerField()
     target_sets = models.PositiveSmallIntegerField()
-    rep_min = models.PositiveSmallIntegerField()
-    rep_max = models.PositiveSmallIntegerField()
+    rep_min = models.PositiveSmallIntegerField(blank=True, null=True)
+    rep_max = models.PositiveSmallIntegerField(blank=True, null=True)
     target_rir = models.PositiveSmallIntegerField(blank=True, null=True)
     rest_seconds = models.PositiveSmallIntegerField()
 
@@ -29,7 +29,11 @@ class WorkoutExerciseWeekPrescription(models.Model):
                 name='week_prescription_rir_0_4',
             ),
             models.CheckConstraint(
-                condition=Q(rep_max__gte=models.F('rep_min')),
+                condition=(
+                    Q(rep_min__isnull=True)
+                    | Q(rep_max__isnull=True)
+                    | Q(rep_max__gte=models.F('rep_min'))
+                ),
                 name='week_prescription_rep_range_valid',
             ),
         ]

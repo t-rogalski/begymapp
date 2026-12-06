@@ -58,6 +58,8 @@ class Exercise(models.Model):
         choices=ExerciseRole.choices,
     )
     equipment = models.CharField(max_length=20, choices=Equipment.choices)
+    # Bodyweight work prescribed by RIR alone, without a rep range.
+    rir_only = models.BooleanField(default=False)
     laterality = models.CharField(max_length=20, choices=Laterality.choices)
     sfr = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(5)],
@@ -160,8 +162,9 @@ class WorkoutExercise(models.Model):
     exercise = models.ForeignKey(Exercise, on_delete=models.PROTECT)
     position = models.PositiveSmallIntegerField()
     target_sets = models.PositiveSmallIntegerField()
-    rep_min = models.PositiveSmallIntegerField()
-    rep_max = models.PositiveSmallIntegerField()
+    # Null for `Exercise.rir_only` exercises (sets to a RIR, no rep range).
+    rep_min = models.PositiveSmallIntegerField(blank=True, null=True)
+    rep_max = models.PositiveSmallIntegerField(blank=True, null=True)
     target_rir = models.PositiveSmallIntegerField(
         blank=True,
         null=True,

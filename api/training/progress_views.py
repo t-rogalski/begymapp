@@ -29,7 +29,9 @@ def active_plan_progress(request):
         is_active=True,
     ).first()
     if plan is None:
-        return Response(None)
+        # Explicit "no active plan"; an empty Response(None) has no
+        # Content-Type, which clients could not decode reliably.
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     completed_count = completed_session_count(plan)
     upcoming_workout = next_workout(plan, completed_count)

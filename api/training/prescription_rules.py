@@ -6,8 +6,8 @@ Strength: ~3/4 in 1–6RM on compounds, ~1/4 in 6+RM (accessories and the
 last secondary compound of the week).
 
 Values are for an intermediate lifter; beginners get the same table without
-RIR. Volume is not forced to 40–70 reps/session: sets follow weekly frequency
-of the slot's primary muscle (see FREQUENCY_SET_ADJUSTMENT).
+RIR. Sets come straight from the table; the set balancer later tops up
+muscles that miss the weekly set target.
 """
 from typing import NamedTuple
 
@@ -62,18 +62,6 @@ RULES = {
         (CORE, TIMED): Scheme(3, 30, 45, 1, 60),
     },
 }
-
-# Weekly frequency of the slot's primary muscle -> set delta.
-MIN_SETS = 2
-
-
-def frequency_set_adjustment(frequency):
-    if frequency <= 1:
-        return 1
-    if frequency >= 3:
-        return -1
-    return 0
-
 
 # Squat / hinge patterns carry a high systemic cost: leave one more rep.
 HIGH_FATIGUE_RIR_BONUS = 1

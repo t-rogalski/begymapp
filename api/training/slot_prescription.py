@@ -1,7 +1,7 @@
 from fitness.models import AppUser, Exercise
 
 from .prescription_rules import (
-    CORE, HIGH_FATIGUE_RIR_BONUS, MIN_SETS, TIMED, frequency_set_adjustment, rule,
+    CORE, HIGH_FATIGUE_RIR_BONUS, TIMED, rule,
 )
 
 
@@ -13,7 +13,7 @@ def is_timed(selected_exercise):
 def build_prescription(scheme, context, experience_level):
     rir = scheme.rir + (HIGH_FATIGUE_RIR_BONUS if context.high_fatigue else 0)
     return {
-        'sets': max(MIN_SETS, scheme.sets + frequency_set_adjustment(context.frequency)),
+        'sets': scheme.sets,
         'reps_min': scheme.reps_min,
         'reps_max': scheme.reps_max,
         'rir': None if experience_level == AppUser.ExperienceLevel.BEGINNER else rir,

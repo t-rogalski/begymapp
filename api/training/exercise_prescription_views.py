@@ -58,7 +58,10 @@ def workout_exercise_week_prescriptions(
     serializer = WorkoutExerciseWeekPrescriptionSerializer(
         data=request.data,
         many=True,
-        context={'experience_level': plan.experience_level},
+        context={
+            'experience_level': plan.experience_level,
+            'rir_only': workout_exercise.exercise.rir_only,
+        },
     )
     serializer.is_valid(raise_exception=True)
     weeks = [item['week_number'] for item in serializer.validated_data]

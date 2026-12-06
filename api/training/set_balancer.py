@@ -4,10 +4,13 @@ Runs after exercises are selected, so it counts the real muscle weights of
 the chosen exercises with the same rules as the volume heatmap (direct set
 = 1, indirect = 0.5). One set at a time is added to a slot that trains the
 lacking muscle directly, never pushing any muscle over its per-session or
-weekly maximum and never above MAX_SLOT_SETS.
+weekly maximum and never above MAX_SLOT_SETS. With
+`grow_accessories=False` (strength) accessory slots keep their table sets:
+only compounds are raised, and they still count towards every muscle.
 """
 from collections import defaultdict
 
+from .split_templates import ACCESSORY
 from .volume.volume_targets import VolumeTargets
 
 MAX_SLOT_SETS = 5
@@ -18,7 +21,8 @@ def exercise_weights(exercise):
     return {link.muscle.name: float(link.weight) for link in exercise.muscle_weights.all()}
 
 
-def balance_weekly_sets(days, targets=None, weights_of=exercise_weights):
+def balance_weekly_sets(days, targets=None, weights_of=exercise_weights,
+                        grow_accessories=True):
     """Mutates `days` (generator output) in place; returns the number of sets added."""
     targets = targets or VolumeTargets.for_profile()
     slots = [
@@ -28,7 +32,7 @@ def balance_weekly_sets(days, targets=None, weights_of=exercise_weights):
         if slot['selected_exercise']
     ]
     added = 0
-    while (choice := _next_slot(slots, targets)) is not None:
+    while (choice := _next_slot(slots, targets, grow_accessories)) is not None:
         for key in PRESCRIPTION_KEYS:
             if choice.get(key):
                 choice[key]['sets'] += 1
@@ -36,7 +40,7 @@ def balance_weekly_sets(days, targets=None, weights_of=exercise_weights):
     return added
 
 
-def _next_slot(slots, targets):
+def _next_slot(slots, targets, grow_accessories):
     per_session = _volume(slots, targets)
     weekly = {muscle: sum(days.values()) for muscle, days in per_session.items()}
     lacking = sorted(
@@ -51,6 +55,7 @@ def _next_slot(slots, targets):
             (slot['prescription']['sets'], -slot['order'], index)
             for index, (day_index, slot, weights) in enumerate(slots)
             if targets.is_direct(weights.get(muscle, 0))
+            and (grow_accessories or slot.get('role') != ACCESSORY)
             and slot['prescription']['sets'] < MAX_SLOT_SETS
             and _fits(day_index, weights, per_session, weekly, targets)
         ]

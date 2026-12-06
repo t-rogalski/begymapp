@@ -3,7 +3,7 @@ from rest_framework import serializers
 from fitness.models import AppUser, Equipment, Injury
 
 from .exercise_serializers import ExerciseSerializer
-from .split_templates import SLOT_PATTERNS
+from .split_templates import SLOT_PATTERNS, SLOT_ROLES
 
 
 GENERATOR_LEVEL_VALUES = (
@@ -64,6 +64,7 @@ class ExercisePrescriptionSerializer(serializers.Serializer):
 class GeneratedExerciseSlotSerializer(serializers.Serializer):
     order = serializers.IntegerField(min_value=1)
     movement_pattern = serializers.ChoiceField(choices=SLOT_PATTERNS)
+    role = serializers.ChoiceField(choices=SLOT_ROLES)
     selected_exercise = ScoredExerciseSerializer(allow_null=True)
     alternatives = ScoredExerciseSerializer(many=True)
     prescription = ExercisePrescriptionSerializer()

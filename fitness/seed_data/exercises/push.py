@@ -5,7 +5,7 @@ from .builder import ex
 EXERCISES = [
     # horizontal_push
     ex('Pompki', 'horizontal_push', 'secondary', 'bodyweight', 'bilateral',
-       ratings=(3, 1, 2, 1, 1), length='stretched', loading='reps',
+       ratings=(3, 1, 2, 1, 1), length='stretched', loading='reps', rir_only=True,
        joints=(1, 1, 0, 0),
        muscles={'chest': 1.0, 'front_delt': 1.0, 'triceps': 0.5}),
     ex('Pompki na poręczach z naciskiem na klatkę piersiową', 'horizontal_push', 'primary', 'dip_bar', 'bilateral',
