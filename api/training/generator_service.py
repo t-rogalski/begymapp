@@ -3,17 +3,27 @@ from django.utils import timezone
 from fitness.models import Exercise
 
 from .exercise_scoring import rank_exercises
-from .prescription_rules import STRENGTH, resolve_goal
 from .set_balancer import balance_weekly_sets
-from .slot_candidates import MIN_POOL, role_pools
 from .slot_prescription import slot_prescriptions
 from .split_templates import (
+    ACCESSORY,
+    HYPERTROPHY,
+    PRIMARY,
     REST,
+    SECONDARY,
+    STRENGTH,
     get_split_template,
     resolve_training_days,
     source_patterns,
 )
-from .week_context import build_week_context
+
+# Where to look when the slot's own role has too few exercises.
+FALLBACK_ROLES = {
+    PRIMARY: (SECONDARY,),
+    SECONDARY: (PRIMARY,),
+    ACCESSORY: (),
+}
+MIN_POOL = 3
 
 
 def generate_plan(*, training_days, experience_level, user_form_data):
@@ -21,7 +31,6 @@ def generate_plan(*, training_days, experience_level, user_form_data):
     template = get_split_template(days_per_week)
     candidates = _load_candidates(template['workouts'])
     week_days = _week_day_by_workout(template['recommended_schedule'])
-    week_context = build_week_context(template)
     goal = resolve_goal(user_form_data.get('goals'))
 
     days = [
@@ -31,10 +40,6 @@ def generate_plan(*, training_days, experience_level, user_form_data):
             'name': workout['day_name'],
             'slots': _generate_slots(
                 workout['slots'], candidates, user_form_data,
-                contexts={
-                    slot['order']: week_context[(day_number - 1, slot['order'])]
-                    for slot in workout['slots']
-                },
                 goal=goal, experience_level=experience_level,
             ),
         }
@@ -51,6 +56,15 @@ def generate_plan(*, training_days, experience_level, user_form_data):
         'recommended_schedule': build_schedule(template['recommended_schedule']),
         'days': days,
     }
+
+
+
+def resolve_goal(goals):
+    """Strength only when chosen without hypertrophy; hypertrophy otherwise."""
+    goals = set(goals or ())
+    if STRENGTH in goals and HYPERTROPHY not in goals:
+        return STRENGTH
+    return HYPERTROPHY
 
 
 def build_schedule(recommended_schedule):
@@ -91,14 +105,13 @@ def _load_candidates(workouts):
     }
 
 
-def _generate_slots(slots, candidates, user_form_data, *, contexts, goal, experience_level):
+def _generate_slots(slots, candidates, user_form_data, *, goal, experience_level):
     """Generate a workout's slots without repeating an exercise in it."""
     used = set()
     generated = []
     for slot in slots:
         generated.append(_generate_slot(
-            slot, candidates, user_form_data, used,
-            context=contexts[slot['order']], goal=goal,
+            slot, candidates, user_form_data, used, goal=goal,
             experience_level=experience_level,
         ))
         if generated[-1]['selected_exercise']:
@@ -117,12 +130,12 @@ def _rank_for_slot(slot, candidates, user_form_data, used):
     return ranked
 
 
-def _generate_slot(slot, candidates, user_form_data, used, *, context, goal, experience_level):
+def _generate_slot(slot, candidates, user_form_data, used, *, goal, experience_level):
     pattern = slot['pattern']
     recommendations = _rank_for_slot(slot, candidates, user_form_data, used)
     selected = recommendations[0] if recommendations else None
     prescription, rep_prescription, time_prescription = slot_prescriptions(
-        context, goal, selected, experience_level,
+        slot, goal, selected, experience_level,
     )
     return {
         'order': slot['order'],
@@ -134,3 +147,22 @@ def _generate_slot(slot, candidates, user_form_data, used, *, context, goal, exp
         'rep_prescription': rep_prescription,
         'time_prescription': time_prescription,
     }
+
+
+def role_pools(exercises, role, exclude=()):
+    """Return (preferred, fallback) exercise lists for a slot.
+
+    `preferred` holds exercises whose role matches the slot. `fallback`
+    holds the adjacent role (primary <-> secondary), used only to fill
+    the alternatives (or the pick, when `preferred` is empty). If both
+    are empty, any remaining exercise of the pattern is used.
+    """
+    available = [exercise for exercise in exercises if exercise.id not in exclude]
+    preferred = [exercise for exercise in available if exercise.exercise_role == role]
+    fallback_roles = FALLBACK_ROLES.get(role, ())
+    fallback = [
+        exercise for exercise in available if exercise.exercise_role in fallback_roles
+    ]
+    if not preferred and not fallback:
+        fallback = available
+    return preferred, fallback

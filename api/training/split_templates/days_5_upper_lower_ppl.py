@@ -1,0 +1,52 @@
+"""5 training days: upper / lower + push / pull / legs.
+
+Each slot: P / S / A(pattern, h=..., s=...)
+- P = primary, S = secondary, A = accessory (which exercises are picked),
+- h = hypertrophy, s = strength: (sets, reps_min, reps_max, rir, rest_sec).
+"""
+from .slots import (
+    A, BACK, BICEPS, CALVES, CHEST, CORE, HAMS, HINGE, H_PULL, H_PUSH, LATERAL,
+    P, QUADS, REST, S, SQUAT, TRICEPS, V_PULL, V_PUSH, _workout,
+)
+
+TEMPLATE = {
+    'split_name': 'Upper / Lower + Push / Pull / Legs',
+    'recommended_schedule': ['Upper', 'Lower', REST, 'Push', 'Pull', 'Legs', REST],
+    'workouts': [
+        _workout('Upper',
+            P(H_PUSH,  h=(3, 4, 6, 2, 180), s=(4, 3, 5, 2, 210)),
+            P(H_PULL,  h=(3, 4, 6, 2, 180), s=(4, 3, 5, 2, 210)),
+            S(V_PUSH,  h=(3, 8, 10, 2, 120), s=(3, 4, 6, 2, 180)),
+            S(V_PULL,  h=(3, 8, 10, 2, 120), s=(3, 4, 6, 2, 180)),
+            A(CORE,    h=(3, 10, 15, 1, 60), s=(3, 8, 12, 1, 60)),
+        ),
+        _workout('Lower',
+            P(SQUAT,   h=(3, 4, 6, 3, 180), s=(4, 3, 5, 3, 210)),
+            S(HINGE,   h=(3, 8, 10, 3, 120), s=(3, 4, 6, 3, 180)),
+            A(QUADS,   h=(3, 10, 12, 1, 90), s=(2, 6, 8, 1, 90)),
+            A(HAMS,    h=(3, 10, 12, 1, 90), s=(2, 6, 8, 1, 90)),
+            A(CALVES,  h=(3, 10, 12, 1, 90), s=(2, 6, 8, 1, 90)),
+        ),
+        _workout('Push',
+            P(H_PUSH,  h=(3, 6, 8, 2, 150), s=(4, 4, 6, 2, 180)),
+            S(V_PUSH,  h=(3, 8, 10, 2, 120), s=(3, 6, 8, 2, 150)),
+            A(CHEST,   h=(3, 10, 12, 1, 90), s=(2, 6, 8, 1, 90)),
+            A(LATERAL, h=(3, 10, 12, 1, 90), s=(2, 6, 8, 1, 90)),
+            A(TRICEPS, h=(3, 10, 12, 1, 90), s=(2, 6, 8, 1, 90)),
+        ),
+        _workout('Pull',
+            P(V_PULL,  h=(3, 4, 6, 2, 180), s=(4, 3, 5, 2, 210)),
+            S(H_PULL,  h=(3, 8, 10, 2, 120), s=(3, 6, 8, 2, 150)),
+            A(BACK,    h=(3, 10, 12, 1, 90), s=(2, 6, 8, 1, 90)),
+            A(BICEPS,  h=(3, 10, 12, 1, 90), s=(2, 6, 8, 1, 90)),
+            A(CORE,    h=(3, 10, 15, 1, 60), s=(3, 8, 12, 1, 60)),
+        ),
+        _workout('Legs',
+            P(HINGE,   h=(3, 4, 6, 3, 180), s=(4, 3, 5, 3, 210)),
+            S(SQUAT,   h=(3, 8, 10, 3, 120), s=(3, 6, 8, 3, 150)),
+            A(HAMS,    h=(3, 10, 12, 1, 90), s=(2, 6, 8, 1, 90)),
+            A(QUADS,   h=(3, 10, 12, 1, 90), s=(2, 6, 8, 1, 90)),
+            A(CALVES,  h=(3, 12, 15, 1, 75), s=(2, 6, 8, 1, 90)),
+        ),
+    ],
+}

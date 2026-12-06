@@ -138,23 +138,8 @@ class Exercise(models.Model):
     def __str__(self):
         return self.name
 
-    # Compatibility layer for code that still expects primary/secondary lists.
-    # Derived from `muscle_weights` (prefetch `muscle_weights__muscle`).
+    # A muscle with at least this weight is trained directly by the exercise.
     PRIMARY_WEIGHT_THRESHOLD = 0.75
-
-    @property
-    def primary_muscles(self):
-        return [
-            link.muscle.name for link in self.muscle_weights.all()
-            if link.weight >= self.PRIMARY_WEIGHT_THRESHOLD
-        ]
-
-    @property
-    def secondary_muscles(self):
-        return [
-            link.muscle.name for link in self.muscle_weights.all()
-            if link.weight < self.PRIMARY_WEIGHT_THRESHOLD
-        ]
 
 
 class WorkoutExercise(models.Model):
