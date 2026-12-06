@@ -1,7 +1,9 @@
 """Compact constructor for exercise seed rows.
 
-Muscle weights are a calibration heuristic, kept in data (not logic):
-1.0 prime mover (full set), 0.5 clear synergist, 0.25 minor contribution.
+Muscle weights follow the hypertrophy table "Exercises and Muscle Groups
+Trained" (Helms): primary muscle group -> 1.0 (a full set), secondary ->
+0.5. Erectors map to `lower_back`, scapular retractors to `upper_back`;
+isolation exercises train only their target muscle. Kept in data, not logic.
 """
 
 

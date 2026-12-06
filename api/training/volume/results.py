@@ -23,9 +23,6 @@ class SlotInput:
     exercise_id: int
     exercise_name: str
     sets: int
-    reps_min: int
-    reps_max: int
-    loading_scheme: str
     muscle_weights: Mapping[str, float]
 
 
@@ -45,7 +42,7 @@ class SessionRef:
 @dataclass(frozen=True)
 class SessionVolume:
     session_id: int
-    reps: float
+    sets: float
     status: str
     intensity: float
     trained: bool
@@ -55,14 +52,17 @@ class SessionVolume:
 class MuscleContribution:
     exercise_id: int
     name: str
-    reps: float
+    sets: float
+    direct: bool
 
 
 @dataclass(frozen=True)
 class MuscleVolume:
     muscle: str
     group: str
-    weekly_reps: float
+    weekly_sets: float
+    direct_sets: float
+    indirect_sets: float
     frequency: int
     status: str
     per_session: list[SessionVolume]

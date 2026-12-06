@@ -4,7 +4,6 @@ from .results import VolumeWarning, WarningCode
 
 def muscle_warnings(volume, sessions):
     target = volume.target
-    trained = [entry for entry in volume.per_session if entry.trained]
     names = {session.id: session.name for session in sessions}
     warnings = []
 
@@ -23,21 +22,27 @@ def muscle_warnings(volume, sessions):
             f'zalecane maksymalnie {target.freq_max}x.',
         ))
 
-    low = [entry for entry in trained if entry.reps < target.session_min]
-    if low:
+    if volume.weekly_sets < target.weekly_min:
         warnings.append(_warning(
             WarningCode.VOLUME_LOW,
             volume.muscle,
-            f'Za mało powtórzeń w: {_session_list(low, names)} '
-            f'(zalecane {target.session_min:g}-{target.session_max:g} na sesję).',
+            f'Za mało serii: {volume.weekly_sets:g} w tygodniu '
+            f'(zalecane {target.weekly_min:g}-{target.weekly_max:g}).',
+        ))
+    elif volume.weekly_sets > target.weekly_max:
+        warnings.append(_warning(
+            WarningCode.VOLUME_HIGH,
+            volume.muscle,
+            f'Za dużo serii: {volume.weekly_sets:g} w tygodniu '
+            f'(maksymalnie {target.weekly_max:g}).',
         ))
 
-    high = [entry for entry in volume.per_session if entry.reps > target.session_max]
+    high = [entry for entry in volume.per_session if entry.sets > target.session_max]
     if high:
         warnings.append(_warning(
             WarningCode.VOLUME_HIGH,
             volume.muscle,
-            f'Za dużo powtórzeń w: {_session_list(high, names)} '
+            f'Za dużo serii w jednej sesji: {_session_list(high, names)} '
             f'(maksymalnie {target.session_max:g} na sesję).',
         ))
     return warnings
@@ -45,7 +50,7 @@ def muscle_warnings(volume, sessions):
 
 def _session_list(entries, names):
     return ', '.join(
-        f'{names.get(entry.session_id, entry.session_id)} ({entry.reps:g})'
+        f'{names.get(entry.session_id, entry.session_id)} ({entry.sets:g})'
         for entry in entries
     )
 

@@ -8,13 +8,16 @@ class SessionRefSerializer(serializers.Serializer):
 
 class SessionVolumeSerializer(serializers.Serializer):
     session_id = serializers.IntegerField()
-    reps = serializers.FloatField()
+    sets = serializers.FloatField()
     status = serializers.CharField()
     intensity = serializers.FloatField()
     trained = serializers.BooleanField()
 
 
 class MuscleTargetSerializer(serializers.Serializer):
+    weekly_min = serializers.FloatField()
+    weekly_ideal = serializers.FloatField()
+    weekly_max = serializers.FloatField()
     session_min = serializers.FloatField()
     session_ideal = serializers.FloatField()
     session_max = serializers.FloatField()
@@ -25,12 +28,15 @@ class MuscleTargetSerializer(serializers.Serializer):
 class MuscleContributionSerializer(serializers.Serializer):
     exercise_id = serializers.IntegerField()
     name = serializers.CharField()
-    reps = serializers.FloatField()
+    sets = serializers.FloatField()
+    direct = serializers.BooleanField()
 
 
 class MuscleVolumeSerializer(serializers.Serializer):
     group = serializers.CharField()
-    weekly_reps = serializers.FloatField()
+    weekly_sets = serializers.FloatField()
+    direct_sets = serializers.FloatField()
+    indirect_sets = serializers.FloatField()
     frequency = serializers.IntegerField()
     status = serializers.CharField()
     per_session = SessionVolumeSerializer(many=True)
@@ -53,13 +59,6 @@ class PlanVolumeSerializer(serializers.Serializer):
 class PreviewExerciseSerializer(serializers.Serializer):
     exercise_id = serializers.IntegerField(min_value=1)
     sets = serializers.IntegerField(min_value=0, max_value=20)
-    reps_min = serializers.IntegerField(min_value=0, max_value=300)
-    reps_max = serializers.IntegerField(min_value=0, max_value=300)
-
-    def validate(self, attrs):
-        if attrs['reps_max'] < attrs['reps_min']:
-            raise serializers.ValidationError('reps_max must be >= reps_min.')
-        return attrs
 
 
 class PreviewSessionSerializer(serializers.Serializer):

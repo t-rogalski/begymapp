@@ -3,13 +3,16 @@ from django.utils import timezone
 from fitness.models import Exercise
 
 from .exercise_scoring import rank_exercises
-from .slot_prescription import slot_prescription
+from .prescription_rules import resolve_goal
+from .set_balancer import balance_weekly_sets
+from .slot_prescription import slot_prescriptions
 from .split_templates import (
     REST,
     get_split_template,
     resolve_training_days,
     source_patterns,
 )
+from .week_context import build_week_context
 
 
 def generate_plan(*, training_days, experience_level, user_form_data):
@@ -17,6 +20,8 @@ def generate_plan(*, training_days, experience_level, user_form_data):
     template = get_split_template(days_per_week)
     candidates = _load_candidates(template['workouts'])
     week_days = _week_day_by_workout(template['recommended_schedule'])
+    week_context = build_week_context(template)
+    goal = resolve_goal(user_form_data.get('goals'))
 
     days = [
         {
@@ -24,17 +29,23 @@ def generate_plan(*, training_days, experience_level, user_form_data):
             'week_day': week_days.get(workout['day_name']),
             'name': workout['day_name'],
             'slots': [
-                _generate_slot(slot, candidates, experience_level, user_form_data)
+                _generate_slot(
+                    slot, candidates, user_form_data,
+                    context=week_context[(day_number - 1, slot['order'])],
+                    goal=goal, experience_level=experience_level,
+                )
                 for slot in workout['slots']
             ],
         }
         for day_number, workout in enumerate(template['workouts'], start=1)
     ]
+    balance_weekly_sets(days)
 
     return {
         'name': f'Plan generatora {timezone.localtime():%d.%m.%Y %H:%M:%S}',
         'days_per_week': days_per_week,
         'experience_level': experience_level,
+        'goal': goal,
         'split_name': template['split_name'],
         'recommended_schedule': build_schedule(template['recommended_schedule']),
         'days': days,
@@ -79,7 +90,7 @@ def _load_candidates(workouts):
     }
 
 
-def _generate_slot(slot, candidates, experience_level, user_form_data):
+def _generate_slot(slot, candidates, user_form_data, *, context, goal, experience_level):
     pattern = slot['pattern']
     recommendations = rank_exercises(
         candidates.get(pattern, []),
@@ -87,15 +98,15 @@ def _generate_slot(slot, candidates, experience_level, user_form_data):
         user_form_data,
     )
     selected = recommendations[0] if recommendations else None
+    prescription, rep_prescription, time_prescription = slot_prescriptions(
+        context, goal, selected, experience_level,
+    )
     return {
         'order': slot['order'],
         'movement_pattern': pattern,
         'selected_exercise': selected,
         'alternatives': recommendations[1:],
-        'prescription': slot_prescription(
-            slot['order'],
-            pattern,
-            selected,
-            experience_level,
-        ),
+        'prescription': prescription,
+        'rep_prescription': rep_prescription,
+        'time_prescription': time_prescription,
     }

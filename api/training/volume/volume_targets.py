@@ -1,22 +1,28 @@
-"""Weekly volume targets, counted in REPS per muscle per session.
+"""Weekly volume targets, counted in SETS per muscle.
 
-Based on Eric Helms (The Muscle and Strength Pyramid): ~40-70 reps per muscle
-group per session, 2-3 sessions per week. Values are a starting point meant
-for calibration. Profiles are keyed by experience level so level/goal
-specific targets can be added later; only `intermediate` exists today.
+~10-20 effective sets per muscle per week spread over 2-3 sessions, with
+no more than ~10 per session (beyond that sets add fatigue, not growth).
+
+A set counts fully for a muscle the exercise trains directly (weight >=
+DIRECT_WEIGHT_THRESHOLD) and as INDIRECT_SET_VALUE for a muscle it only
+assists with (e.g. triceps on a bench press). Profiles are keyed by
+experience level; only `intermediate` exists today.
 """
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
-# A session counts as training a muscle from this many (weighted) reps.
-MIN_REPS_TO_COUNT_SESSION = 15
-# Cap of reps counted per set so high-rep sets don't inflate volume (None = off).
-MAX_COUNTED_REPS_PER_SET = 12
-# Timed sets (loading_scheme == 'time') are converted: seconds / this = reps.
-SECONDS_PER_REP = 3
+from fitness.models import Exercise
 
-DIRECT = {'session': (40, 55, 70), 'freq': (2, 3)}
-INDIRECT = {'session': (0, 15, 40), 'freq': (0, 3)}
+DIRECT_WEIGHT_THRESHOLD = Exercise.PRIMARY_WEIGHT_THRESHOLD
+DIRECT_SET_VALUE = 1.0
+INDIRECT_SET_VALUE = 0.5
+# A session counts as training a muscle from this many effective sets.
+MIN_SETS_TO_COUNT_SESSION = 2
+
+# Muscles that get their own exercises: 10-20 sets a week, 2-3 sessions.
+DIRECT = {'weekly': (10, 15, 20), 'session': (3, 6, 10), 'freq': (2, 3)}
+# Muscles trained only as helpers: never "low", capped like the others.
+INDIRECT = {'weekly': (0, 6, 20), 'session': (0, 3, 10), 'freq': (0, 3)}
 
 DIRECT_MUSCLES = (
     'chest', 'lats', 'upper_back', 'quads', 'hamstrings', 'glutes',
@@ -35,6 +41,9 @@ DEFAULT_PROFILE = 'intermediate'
 
 @dataclass(frozen=True)
 class MuscleTarget:
+    weekly_min: float
+    weekly_ideal: float
+    weekly_max: float
     session_min: float
     session_ideal: float
     session_max: float
@@ -43,17 +52,16 @@ class MuscleTarget:
 
     @classmethod
     def from_config(cls, config):
-        session_min, session_ideal, session_max = config['session']
-        freq_min, freq_max = config['freq']
-        return cls(session_min, session_ideal, session_max, freq_min, freq_max)
+        return cls(*config['weekly'], *config['session'], *config['freq'])
 
 
 @dataclass(frozen=True)
 class VolumeTargets:
     muscles: MappingProxyType = field(default_factory=lambda: MappingProxyType({}))
-    min_reps_to_count_session: float = MIN_REPS_TO_COUNT_SESSION
-    max_counted_reps_per_set: float | None = MAX_COUNTED_REPS_PER_SET
-    seconds_per_rep: float = SECONDS_PER_REP
+    direct_weight_threshold: float = DIRECT_WEIGHT_THRESHOLD
+    direct_set_value: float = DIRECT_SET_VALUE
+    indirect_set_value: float = INDIRECT_SET_VALUE
+    min_sets_to_count_session: float = MIN_SETS_TO_COUNT_SESSION
 
     @classmethod
     def for_profile(cls, profile=DEFAULT_PROFILE, **overrides):
@@ -63,3 +71,6 @@ class VolumeTargets:
 
     def for_muscle(self, muscle):
         return self.muscles.get(muscle)
+
+    def is_direct(self, weight):
+        return weight >= self.direct_weight_threshold

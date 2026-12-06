@@ -67,6 +67,8 @@ class GeneratedExerciseSlotSerializer(serializers.Serializer):
     selected_exercise = ScoredExerciseSerializer(allow_null=True)
     alternatives = ScoredExerciseSerializer(many=True)
     prescription = ExercisePrescriptionSerializer()
+    rep_prescription = ExercisePrescriptionSerializer(allow_null=True, required=False)
+    time_prescription = ExercisePrescriptionSerializer(allow_null=True, required=False)
 
 
 class GeneratedTrainingDaySerializer(serializers.Serializer):
@@ -88,6 +90,7 @@ class GeneratedPlanSerializer(serializers.Serializer):
     experience_level = serializers.ChoiceField(
         choices=GENERATOR_LEVEL_CHOICES,
     )
+    goal = serializers.ChoiceField(choices=AppUser.Goal.choices)
     split_name = serializers.CharField()
     recommended_schedule = ScheduleDaySerializer(many=True)
     days = GeneratedTrainingDaySerializer(many=True)

@@ -30,7 +30,7 @@ def load_plan_sessions(plan):
             id=workout.id,
             name=workout.name,
             slots=tuple(
-                _slot(item.exercise, item.target_sets, item.rep_min, item.rep_max)
+                _slot(item.exercise, item.target_sets)
                 for item in workout.workoutexercise_set.all()
             ),
         )
@@ -51,7 +51,7 @@ def build_preview_sessions(sessions_data):
             id=session.get('id') or index,
             name=session['name'],
             slots=tuple(
-                _slot(exercises[item['exercise_id']], item['sets'], item['reps_min'], item['reps_max'])
+                _slot(exercises[item['exercise_id']], item['sets'])
                 for item in session['exercises']
                 if item['exercise_id'] in exercises
             ),
@@ -60,14 +60,11 @@ def build_preview_sessions(sessions_data):
     ]
 
 
-def _slot(exercise, sets, reps_min, reps_max):
+def _slot(exercise, sets):
     return SlotInput(
         exercise_id=exercise.id,
         exercise_name=exercise.name,
         sets=sets,
-        reps_min=reps_min,
-        reps_max=reps_max,
-        loading_scheme=exercise.loading_scheme,
         muscle_weights={
             link.muscle.name: float(link.weight)
             for link in exercise.muscle_weights.all()

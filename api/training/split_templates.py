@@ -46,8 +46,10 @@ SPLIT_TEMPLATES = {
         'split_name': '2x FBW',
         'recommended_schedule': ['FBW A', REST, REST, 'FBW B', REST, REST, REST],
         'workouts': [
-            _workout('FBW A', SQUAT, H_PUSH, H_PULL, HAMS, V_PUSH, V_PULL, BICEPS),
-            _workout('FBW B', HINGE, V_PUSH, V_PULL, QUADS, H_PUSH, H_PULL, TRICEPS),
+            _workout('FBW A', SQUAT, H_PUSH, H_PULL,
+                     HAMS, V_PUSH, V_PULL, BICEPS),
+            _workout('FBW B', HINGE, V_PUSH, V_PULL,
+                     QUADS, H_PUSH, H_PULL, TRICEPS),
         ],
     },
     3: {
@@ -65,7 +67,8 @@ SPLIT_TEMPLATES = {
             'Upper A', 'Lower A', REST, 'Upper B', 'Lower B', REST, REST,
         ],
         'workouts': [
-            _workout('Upper A', H_PUSH, H_PULL, V_PUSH, V_PULL, LATERAL, TRICEPS),
+            _workout('Upper A', H_PUSH, H_PULL,
+                     V_PUSH, V_PULL, LATERAL, TRICEPS),
             _workout('Lower A', SQUAT, HINGE, QUADS, HAMS, CALVES),
             _workout('Upper B', V_PULL, H_PUSH, H_PULL, V_PUSH, CHEST, BICEPS),
             _workout('Lower B', HINGE, SQUAT, HAMS, QUADS, CORE),
@@ -77,7 +80,7 @@ SPLIT_TEMPLATES = {
             'Upper', 'Lower', REST, 'Push', 'Pull', 'Legs', REST,
         ],
         'workouts': [
-            _workout('Upper', H_PUSH, H_PULL, V_PUSH, V_PULL, LATERAL, CORE),
+            _workout('Upper', H_PUSH, H_PULL, V_PUSH, V_PULL, CORE),
             _workout('Lower', SQUAT, HINGE, QUADS, HAMS, CALVES),
             _workout('Push', H_PUSH, V_PUSH, CHEST, LATERAL, TRICEPS),
             _workout('Pull', V_PULL, H_PULL, BACK, BICEPS, CORE),

@@ -1,46 +1,36 @@
 from fitness.models import AppUser, Exercise
 
-from .split_templates import CALVES
-
-# (reps_min, reps_max, rest_sec)
-HEAVY_COMPOUND = (6, 8, 240)
-COMPOUND = (8, 10, 180)
-ISOLATION = (10, 15, 90)
-CORE_REPS = (8, 10, 120)
-CORE_TIMED = (30, 30, 120)
+from .prescription_rules import (
+    CORE, HIGH_FATIGUE_RIR_BONUS, MIN_SETS, TIMED, frequency_set_adjustment, rule,
+)
 
 
-def is_isolation_pattern(pattern):
-    return pattern == CALVES or pattern.startswith('isolation_')
+def is_timed(selected_exercise):
+    exercise = selected_exercise['exercise'] if selected_exercise else None
+    return bool(exercise and exercise.loading_scheme == Exercise.LoadingScheme.TIME)
 
 
-def _rep_scheme(position, pattern, selected_exercise):
-    if pattern == Exercise.MovementPattern.CORE:
-        exercise = selected_exercise['exercise'] if selected_exercise else None
-        if exercise and exercise.loading_scheme == Exercise.LoadingScheme.TIME:
-            return CORE_TIMED
-        return CORE_REPS
-    if is_isolation_pattern(pattern):
-        return ISOLATION
-    return HEAVY_COMPOUND if position <= 2 else COMPOUND
-
-
-def slot_prescription(position, pattern, selected_exercise, experience_level):
-    """Sets / reps / rest for a generated slot.
-
-    Compound lifts in slots 1–2 go heavy, later compounds moderate;
-    isolation and calf work uses higher reps with short rest; core depends
-    on whether the selected exercise is timed.
-    """
-    reps_min, reps_max, rest_sec = _rep_scheme(position, pattern, selected_exercise)
+def build_prescription(scheme, context, experience_level):
+    rir = scheme.rir + (HIGH_FATIGUE_RIR_BONUS if context.high_fatigue else 0)
     return {
-        'sets': 3,
-        'reps_min': reps_min,
-        'reps_max': reps_max,
-        'rir': (
-            None
-            if experience_level == AppUser.ExperienceLevel.BEGINNER
-            else 2
-        ),
-        'rest_sec': rest_sec,
+        'sets': max(MIN_SETS, scheme.sets + frequency_set_adjustment(context.frequency)),
+        'reps_min': scheme.reps_min,
+        'reps_max': scheme.reps_max,
+        'rir': None if experience_level == AppUser.ExperienceLevel.BEGINNER else rir,
+        'rest_sec': scheme.rest_sec,
     }
+
+
+def slot_prescriptions(context, goal, selected_exercise, experience_level):
+    """Prescription for a generated slot plus core variants.
+
+    Returns (prescription, rep_prescription, time_prescription). The two
+    variants are only filled for core slots, so the client can switch between
+    rep-based and timed exercises without recomputing rules.
+    """
+    reps = build_prescription(rule(goal, context.role, context.variant),
+                              context, experience_level)
+    if context.role != CORE:
+        return reps, None, None
+    timed = build_prescription(rule(goal, CORE, TIMED), context, experience_level)
+    return (timed if is_timed(selected_exercise) else reps), reps, timed
