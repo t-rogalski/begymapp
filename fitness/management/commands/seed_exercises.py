@@ -2,6 +2,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from fitness.models import Exercise, ExerciseMuscle, Muscle
+from .accessory_exercises import EXERCISES_BATCH_4
 from .core_exercises import EXERCISES_BATCH_3
 
 

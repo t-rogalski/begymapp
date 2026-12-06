@@ -1,103 +1,101 @@
-import random
-
 from django.utils import timezone
 
-from fitness.models import AppUser, Exercise
+from fitness.models import Exercise
 
-
-MOVEMENT_PATTERNS = (
-    Exercise.MovementPattern.HORIZONTAL_PUSH,
-    Exercise.MovementPattern.HORIZONTAL_PULL,
-    Exercise.MovementPattern.VERTICAL_PUSH,
-    Exercise.MovementPattern.VERTICAL_PULL,
-    Exercise.MovementPattern.HINGE,
-    Exercise.MovementPattern.SQUAT,
-    Exercise.MovementPattern.CORE,
+from .exercise_scoring import rank_exercises
+from .slot_prescription import slot_prescription
+from .split_templates import (
+    REST,
+    get_split_template,
+    resolve_training_days,
+    source_patterns,
 )
 
 
-def calculate_exercise_score(exercise, user_form_data):
-    return round(random.uniform(0, 100), 2)
-
-
 def generate_plan(*, training_days, experience_level, user_form_data):
-    exercises = Exercise.objects.filter(
-        movement_pattern__in=MOVEMENT_PATTERNS,
-    ).prefetch_related('exercisemuscle_set__muscle').order_by('name')
-    candidates_by_pattern = {pattern: [] for pattern in MOVEMENT_PATTERNS}
-    for exercise in exercises:
-        candidates_by_pattern[exercise.movement_pattern].append(exercise)
+    days_per_week = resolve_training_days(training_days)
+    template = get_split_template(days_per_week)
+    candidates = _load_candidates(template['workouts'])
+    week_days = _week_day_by_workout(template['recommended_schedule'])
 
-    days = []
-    for day_number in range(1, training_days + 1):
-        slots = []
-        for position, pattern in enumerate(MOVEMENT_PATTERNS, start=1):
-            slot = _generate_slot(
-                pattern,
-                candidates_by_pattern[pattern],
-                user_form_data,
-            )
-            slot['prescription'] = _slot_prescription(
-                position,
-                pattern,
-                slot['selected_exercise'],
-                experience_level,
-            )
-            slots.append(slot)
-        days.append({
+    days = [
+        {
             'day_number': day_number,
-            'name': f'Trening {chr(64 + day_number)}',
-            'slots': slots,
-        })
+            'week_day': week_days.get(workout['day_name']),
+            'name': workout['day_name'],
+            'slots': [
+                _generate_slot(slot, candidates, experience_level, user_form_data)
+                for slot in workout['slots']
+            ],
+        }
+        for day_number, workout in enumerate(template['workouts'], start=1)
+    ]
 
     return {
         'name': f'Plan generatora {timezone.localtime():%d.%m.%Y %H:%M:%S}',
-        'days_per_week': training_days,
+        'days_per_week': days_per_week,
         'experience_level': experience_level,
+        'split_name': template['split_name'],
+        'recommended_schedule': build_schedule(template['recommended_schedule']),
         'days': days,
     }
 
 
-def _generate_slot(pattern, exercises, user_form_data):
-    ranked = [
+def build_schedule(recommended_schedule):
+    return [
         {
-            'exercise': exercise,
-            'score': calculate_exercise_score(exercise, user_form_data),
+            'day_of_week': day_of_week,
+            'workout_name': None if entry == REST else entry,
+            'is_rest': entry == REST,
         }
-        for exercise in exercises
+        for day_of_week, entry in enumerate(recommended_schedule, start=1)
     ]
-    ranked.sort(key=lambda recommendation: recommendation['score'], reverse=True)
-    top_recommendations = ranked[:3]
+
+
+def _week_day_by_workout(recommended_schedule):
     return {
-        'movement_pattern': pattern,
-        'selected_exercise': top_recommendations[0] if top_recommendations else None,
-        'alternatives': top_recommendations[1:],
+        entry: day_of_week
+        for day_of_week, entry in enumerate(recommended_schedule, start=1)
+        if entry != REST
     }
 
 
-def _slot_prescription(position, pattern, selected_exercise, experience_level):
-    if position <= 2:
-        reps_min, reps_max, rest_sec = 6, 8, 240
-    elif position <= 4:
-        reps_min, reps_max, rest_sec = 8, 10, 180
-    elif pattern == Exercise.MovementPattern.CORE:
-        reps_min, reps_max, rest_sec = 8, 10, 120
-        exercise = (
-            selected_exercise['exercise'] if selected_exercise else None
-        )
-        if exercise and exercise.loading_scheme == Exercise.LoadingScheme.TIME:
-            reps_min = reps_max = 30
-    else:
-        reps_min, reps_max, rest_sec = 4, 6, 240
+def _load_candidates(workouts):
+    """Group exercises by template slot pattern (one DB query)."""
+    slot_patterns = {slot['pattern'] for workout in workouts for slot in workout['slots']}
+    sources = {pattern: source_patterns(pattern) for pattern in slot_patterns}
+    db_patterns = {db_pattern for group in sources.values() for db_pattern in group}
+
+    by_db_pattern = {pattern: [] for pattern in db_patterns}
+    exercises = Exercise.objects.filter(
+        movement_pattern__in=db_patterns,
+    ).prefetch_related('exercisemuscle_set__muscle').order_by('name')
+    for exercise in exercises:
+        by_db_pattern[exercise.movement_pattern].append(exercise)
 
     return {
-        'sets': 3,
-        'reps_min': reps_min,
-        'reps_max': reps_max,
-        'rir': (
-            None
-            if experience_level == AppUser.ExperienceLevel.BEGINNER
-            else 2
+        pattern: [exercise for db_pattern in group for exercise in by_db_pattern[db_pattern]]
+        for pattern, group in sources.items()
+    }
+
+
+def _generate_slot(slot, candidates, experience_level, user_form_data):
+    pattern = slot['pattern']
+    recommendations = rank_exercises(
+        candidates.get(pattern, []),
+        slot['order'],
+        user_form_data,
+    )
+    selected = recommendations[0] if recommendations else None
+    return {
+        'order': slot['order'],
+        'movement_pattern': pattern,
+        'selected_exercise': selected,
+        'alternatives': recommendations[1:],
+        'prescription': slot_prescription(
+            slot['order'],
+            pattern,
+            selected,
+            experience_level,
         ),
-        'rest_sec': rest_sec,
     }

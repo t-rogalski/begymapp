@@ -19,6 +19,8 @@ class TrainingPlan(models.Model):
         null=True,
     )
     is_generated = models.BooleanField(default=False)
+    # 7 entries (Mon–Sun): workout name for a training day, null for rest.
+    recommended_schedule = models.JSONField(blank=True, null=True)
     is_active = models.BooleanField(default=False)
 
     class Meta:

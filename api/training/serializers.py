@@ -16,6 +16,13 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
         required=False,
         read_only=True,
     )
+    recommended_schedule = serializers.ListField(
+        child=serializers.CharField(max_length=100, allow_null=True),
+        min_length=7,
+        max_length=7,
+        allow_null=True,
+        required=False,
+    )
 
     class Meta:
         model = TrainingPlan
@@ -27,6 +34,7 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
             'experience_level',
             'mesocycle_weeks',
             'is_generated',
+            'recommended_schedule',
             'is_active',
         ]
         read_only_fields = [
@@ -39,6 +47,7 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
         fields = super().get_fields()
         if self.instance is not None:
             fields['is_generated'].read_only = True
+            fields['recommended_schedule'].read_only = True
         return fields
 
     def validate_name(self, value):

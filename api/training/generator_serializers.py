@@ -1,8 +1,9 @@
 from rest_framework import serializers
 
-from fitness.models import AppUser, Equipment, Exercise, Injury
+from fitness.models import AppUser, Equipment, Injury
 
 from .exercise_serializers import ExerciseSerializer
+from .split_templates import SLOT_PATTERNS
 
 
 GENERATOR_LEVEL_VALUES = (
@@ -61,9 +62,8 @@ class ExercisePrescriptionSerializer(serializers.Serializer):
 
 
 class GeneratedExerciseSlotSerializer(serializers.Serializer):
-    movement_pattern = serializers.ChoiceField(
-        choices=Exercise.MovementPattern.choices,
-    )
+    order = serializers.IntegerField(min_value=1)
+    movement_pattern = serializers.ChoiceField(choices=SLOT_PATTERNS)
     selected_exercise = ScoredExerciseSerializer(allow_null=True)
     alternatives = ScoredExerciseSerializer(many=True)
     prescription = ExercisePrescriptionSerializer()
@@ -71,8 +71,15 @@ class GeneratedExerciseSlotSerializer(serializers.Serializer):
 
 class GeneratedTrainingDaySerializer(serializers.Serializer):
     day_number = serializers.IntegerField(min_value=1)
+    week_day = serializers.IntegerField(min_value=1, max_value=7)
     name = serializers.CharField()
     slots = GeneratedExerciseSlotSerializer(many=True)
+
+
+class ScheduleDaySerializer(serializers.Serializer):
+    day_of_week = serializers.IntegerField(min_value=1, max_value=7)
+    workout_name = serializers.CharField(allow_null=True)
+    is_rest = serializers.BooleanField()
 
 
 class GeneratedPlanSerializer(serializers.Serializer):
@@ -81,4 +88,6 @@ class GeneratedPlanSerializer(serializers.Serializer):
     experience_level = serializers.ChoiceField(
         choices=GENERATOR_LEVEL_CHOICES,
     )
+    split_name = serializers.CharField()
+    recommended_schedule = ScheduleDaySerializer(many=True)
     days = GeneratedTrainingDaySerializer(many=True)
