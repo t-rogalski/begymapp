@@ -14,6 +14,7 @@ class Exercise(models.Model):
         VERTICAL_PULL = 'vertical_pull', 'Vertical pull'
         SQUAT = 'squat', 'Squat'
         HINGE = 'hinge', 'Hinge'
+        CORE = 'core', 'Core'
         CARRY = 'carry', 'Carry'
         ISOLATION_QUADS = 'isolation_quads', 'Isolation quads'
         ISOLATION_HAMSTRINGS = 'isolation_hamstrings', 'Isolation hamstrings'

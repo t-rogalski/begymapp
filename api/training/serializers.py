@@ -5,6 +5,7 @@ from fitness.models import AppUser, TrainingPlan, Workout
 
 class TrainingPlanSerializer(serializers.ModelSerializer):
     days_per_week = serializers.IntegerField(min_value=1)
+    is_generated = serializers.BooleanField(required=False, default=False)
     experience_level = serializers.ChoiceField(
         choices=AppUser.ExperienceLevel.choices,
         required=False,
@@ -31,9 +32,14 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
         read_only_fields = [
             'id',
             'created_at',
-            'is_generated',
             'is_active',
         ]
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if self.instance is not None:
+            fields['is_generated'].read_only = True
+        return fields
 
     def validate_name(self, value):
         user = self.context['request'].user
