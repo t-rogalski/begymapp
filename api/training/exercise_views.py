@@ -19,7 +19,7 @@ from .exercise_serializers import ExerciseSerializer, WorkoutExerciseSerializer
 @permission_classes([IsAuthenticated])
 def exercise_list(request):
     exercises = Exercise.objects.prefetch_related(
-        'exercisemuscle_set__muscle',
+        'muscle_weights__muscle',
     ).order_by('name')
     return Response(ExerciseSerializer(exercises, many=True).data)
 
@@ -33,7 +33,7 @@ def exercise_list(request):
 @permission_classes([IsAuthenticated])
 def exercise_detail(request, exercise_id):
     exercise = get_object_or_404(
-        Exercise.objects.prefetch_related('exercisemuscle_set__muscle'),
+        Exercise.objects.prefetch_related('muscle_weights__muscle'),
         id=exercise_id,
     )
     return Response(ExerciseSerializer(exercise).data)

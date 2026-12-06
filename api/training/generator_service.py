@@ -69,7 +69,7 @@ def _load_candidates(workouts):
     by_db_pattern = {pattern: [] for pattern in db_patterns}
     exercises = Exercise.objects.filter(
         movement_pattern__in=db_patterns,
-    ).prefetch_related('exercisemuscle_set__muscle').order_by('name')
+    ).prefetch_related('muscle_weights__muscle').order_by('name')
     for exercise in exercises:
         by_db_pattern[exercise.movement_pattern].append(exercise)
 

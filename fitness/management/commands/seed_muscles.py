@@ -2,36 +2,42 @@ from django.core.management.base import BaseCommand
 
 from fitness.models import Muscle
 
+G = Muscle.MuscleGroup
 
+# Order matters: it is the display order inside each muscle group.
 MUSCLES = {
-    'chest': 'chest',
-    'front_delt': 'shoulders',
-    'lateral_delt': 'shoulders',
-    'rear_delt': 'shoulders',
-    'triceps': 'arms',
-    'biceps': 'arms',
-    'lats': 'back',
-    'upper_back': 'back',
-    'traps': 'back',
-    'quads': 'legs',
-    'hamstrings': 'legs',
-    'glutes': 'legs',
-    'calves': 'legs',
-    'abs': 'core',
-    'lower_back': 'back',
+    'chest': G.CHEST,
+    'front_delt': G.SHOULDERS,
+    'lateral_delt': G.SHOULDERS,
+    'rear_delt': G.SHOULDERS,
+    'lats': G.BACK,
+    'upper_back': G.BACK,
+    'traps': G.BACK,
+    'lower_back': G.BACK,
+    'biceps': G.ARMS,
+    'triceps': G.ARMS,
+    'forearms': G.ARMS,
+    'quads': G.LEGS,
+    'hamstrings': G.LEGS,
+    'glutes': G.LEGS,
+    'adductors': G.LEGS,
+    'calves': G.LEGS,
+    'abs': G.CORE,
 }
 
 
 class Command(BaseCommand):
-    help = 'Seed the basic muscle list.'
+    help = 'Seed (or update) the muscle list. Safe to run repeatedly.'
 
     def handle(self, *args, **options):
         created_count = 0
         for name, muscle_group in MUSCLES.items():
-            _, created = Muscle.objects.get_or_create(
+            _, created = Muscle.objects.update_or_create(
                 name=name,
                 defaults={'muscle_group': muscle_group},
             )
             created_count += int(created)
 
-        self.stdout.write(self.style.SUCCESS(f'Created {created_count} muscles.'))
+        self.stdout.write(self.style.SUCCESS(
+            f'Muscles created: {created_count}; total: {Muscle.objects.count()}.'
+        ))

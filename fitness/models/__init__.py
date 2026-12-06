@@ -1,4 +1,5 @@
-from .exercises import Exercise, ExerciseMuscle, WorkoutExercise
+from .exercise_muscles import ExerciseMuscle, validate_muscle_weight
+from .exercises import Exercise, WorkoutExercise
 from .logs import SetLog, WorkoutLog
 from .plans import Muscle, TrainingPlan, Workout
 from .progression import WorkoutExerciseWeekPrescription
@@ -19,4 +20,5 @@ __all__ = [
     'WorkoutExercise',
     'WorkoutExerciseWeekPrescription',
     'WorkoutLog',
+    'validate_muscle_weight',
 ]

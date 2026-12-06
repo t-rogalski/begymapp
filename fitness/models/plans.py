@@ -54,11 +54,20 @@ class Workout(models.Model):
 
 
 class Muscle(models.Model):
+    class MuscleGroup(models.TextChoices):
+        CHEST = 'chest', 'Chest'
+        SHOULDERS = 'shoulders', 'Shoulders'
+        ARMS = 'arms', 'Arms'
+        BACK = 'back', 'Back'
+        LEGS = 'legs', 'Legs'
+        CORE = 'core', 'Core'
+
     name = models.CharField(max_length=50, unique=True)
-    muscle_group = models.CharField(max_length=50)
+    muscle_group = models.CharField(max_length=50, choices=MuscleGroup.choices)
 
     class Meta:
         db_table = 'muscle'
+        ordering = ['id']
 
     def __str__(self):
         return self.name

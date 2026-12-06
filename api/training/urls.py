@@ -10,6 +10,7 @@ from .exercise_views import (
     workout_exercise_detail,
     workout_exercises,
 )
+from .volume.views import plan_volume
 from .exercise_prescription_views import workout_exercise_week_prescriptions
 from .progress_views import (
     activate_training_plan,
@@ -28,6 +29,7 @@ urlpatterns = [
         name='activate_training_plan',
     ),
     path('<int:plan_id>/', training_plan_detail, name='training_plan_detail'),
+    path('<int:plan_id>/volume/', plan_volume, name='plan_volume'),
     path(
         '<int:plan_id>/workouts/',
         plan_workouts,

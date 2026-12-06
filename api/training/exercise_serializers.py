@@ -9,8 +9,21 @@ from fitness.models import (
 
 
 class ExerciseSerializer(serializers.ModelSerializer):
-    primary_muscles = serializers.SerializerMethodField()
-    secondary_muscles = serializers.SerializerMethodField()
+    """Exercise with its muscle weight map.
+
+    `primary_muscles` / `secondary_muscles` are derived from the weights
+    (compatibility for older clients); prefetch `muscle_weights__muscle`.
+    """
+
+    muscle_weights = serializers.SerializerMethodField()
+    primary_muscles = serializers.ListField(
+        child=serializers.CharField(),
+        read_only=True,
+    )
+    secondary_muscles = serializers.ListField(
+        child=serializers.CharField(),
+        read_only=True,
+    )
 
     class Meta:
         model = Exercise
@@ -32,23 +45,16 @@ class ExerciseSerializer(serializers.ModelSerializer):
             'joint_elbow',
             'joint_knee',
             'joint_lower_back',
+            'muscle_weights',
             'primary_muscles',
             'secondary_muscles',
         ]
 
-    def get_primary_muscles(self, obj) -> list[str]:
-        return [
-            link.muscle.name
-            for link in obj.exercisemuscle_set.all()
-            if link.is_primary
-        ]
-
-    def get_secondary_muscles(self, obj) -> list[str]:
-        return [
-            link.muscle.name
-            for link in obj.exercisemuscle_set.all()
-            if not link.is_primary
-        ]
+    def get_muscle_weights(self, obj) -> dict[str, float]:
+        return {
+            link.muscle.name: float(link.weight)
+            for link in obj.muscle_weights.all()
+        }
 
 
 class WorkoutExerciseSerializer(serializers.ModelSerializer):

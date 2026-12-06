@@ -1,0 +1,31 @@
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from fitness.models import TrainingPlan
+
+from .serializers import PlanVolumeSerializer, VolumePreviewRequestSerializer
+from .service import calculate_plan_volume, calculate_preview_volume
+
+
+@extend_schema(responses={200: PlanVolumeSerializer})
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def plan_volume(request, plan_id):
+    plan = get_object_or_404(TrainingPlan, id=plan_id, user=request.user)
+    return Response(PlanVolumeSerializer(calculate_plan_volume(plan)).data)
+
+
+@extend_schema(
+    request=VolumePreviewRequestSerializer,
+    responses={200: PlanVolumeSerializer},
+)
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def volume_preview(request):
+    serializer = VolumePreviewRequestSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    volume = calculate_preview_volume(serializer.validated_data['sessions'])
+    return Response(PlanVolumeSerializer(volume).data)

@@ -2,7 +2,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
-from .plans import Muscle, Workout
+from .plans import Workout
 from .users import Equipment
 
 
@@ -137,18 +137,23 @@ class Exercise(models.Model):
     def __str__(self):
         return self.name
 
+    # Compatibility layer for code that still expects primary/secondary lists.
+    # Derived from `muscle_weights` (prefetch `muscle_weights__muscle`).
+    PRIMARY_WEIGHT_THRESHOLD = 0.75
 
-class ExerciseMuscle(models.Model):
-    exercise = models.ForeignKey(Exercise, on_delete=models.CASCADE)
-    muscle = models.ForeignKey(Muscle, on_delete=models.CASCADE)
-    is_primary = models.BooleanField()
+    @property
+    def primary_muscles(self):
+        return [
+            link.muscle.name for link in self.muscle_weights.all()
+            if link.weight >= self.PRIMARY_WEIGHT_THRESHOLD
+        ]
 
-    class Meta:
-        db_table = 'exercise_muscle'
-        unique_together = [('exercise', 'muscle')]
-
-    def __str__(self):
-        return f'{self.exercise} - {self.muscle}'
+    @property
+    def secondary_muscles(self):
+        return [
+            link.muscle.name for link in self.muscle_weights.all()
+            if link.weight < self.PRIMARY_WEIGHT_THRESHOLD
+        ]
 
 
 class WorkoutExercise(models.Model):
