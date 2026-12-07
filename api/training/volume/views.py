@@ -15,7 +15,9 @@ from .service import calculate_plan_volume, calculate_preview_volume
 @permission_classes([IsAuthenticated])
 def plan_volume(request, plan_id):
     plan = get_object_or_404(TrainingPlan, id=plan_id, user=request.user)
-    return Response(PlanVolumeSerializer(calculate_plan_volume(plan)).data)
+    return Response(PlanVolumeSerializer(
+        calculate_plan_volume(plan, goal=request.user.goal),
+    ).data)
 
 
 @extend_schema(
@@ -27,5 +29,8 @@ def plan_volume(request, plan_id):
 def volume_preview(request):
     serializer = VolumePreviewRequestSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    volume = calculate_preview_volume(serializer.validated_data['sessions'])
+    data = serializer.validated_data
+    volume = calculate_preview_volume(
+        data['sessions'], goal=data.get('goal') or request.user.goal,
+    )
     return Response(PlanVolumeSerializer(volume).data)

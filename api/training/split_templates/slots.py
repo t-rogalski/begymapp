@@ -49,7 +49,7 @@ class Scheme(NamedTuple):
 # reps_min / reps_max are seconds.
 CORE_TIMED = {
     HYPERTROPHY: Scheme(3, 30, 45, 1, 60),
-    STRENGTH: Scheme(3, 30, 45, 1, 60),
+    STRENGTH: Scheme(2, 30, 45, 1, 60),
 }
 
 

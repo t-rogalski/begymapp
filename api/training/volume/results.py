@@ -71,6 +71,17 @@ class MuscleVolume:
 
 
 @dataclass(frozen=True)
+class GroupVolume:
+    """A muscle group rated as a whole (each exercise counted once)."""
+    group: str
+    weekly_sets: float
+    frequency: int
+    status: str
+    per_session: list[SessionVolume]
+    target: MuscleTarget
+
+
+@dataclass(frozen=True)
 class VolumeWarning:
     code: str
     muscle: str
@@ -80,5 +91,7 @@ class VolumeWarning:
 @dataclass(frozen=True)
 class PlanVolume:
     sessions: list[SessionRef]
+    goal: str = ''
     muscles: dict[str, MuscleVolume] = field(default_factory=dict)
+    groups: dict[str, GroupVolume] = field(default_factory=dict)
     warnings: list[VolumeWarning] = field(default_factory=list)

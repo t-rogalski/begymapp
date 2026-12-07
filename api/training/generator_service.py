@@ -3,7 +3,6 @@ from django.utils import timezone
 from fitness.models import Exercise
 
 from .exercise_scoring import rank_exercises
-from .set_balancer import balance_weekly_sets
 from .slot_prescription import slot_prescriptions
 from .split_templates import (
     ACCESSORY,
@@ -45,7 +44,6 @@ def generate_plan(*, training_days, experience_level, user_form_data):
         }
         for day_number, workout in enumerate(template['workouts'], start=1)
     ]
-    balance_weekly_sets(days, grow_accessories=goal != STRENGTH)
 
     return {
         'name': f'Plan generatora {timezone.localtime():%d.%m.%Y %H:%M:%S}',

@@ -1,14 +1,9 @@
 """Pure plan -> sets-per-muscle calculation (no ORM, no generator)."""
 from collections import defaultdict
 
-from .results import (
-    MuscleContribution,
-    MuscleVolume,
-    PlanVolume,
-    SessionRef,
-    SessionVolume,
-    VolumeStatus,
-)
+from .group_volume import group_volumes
+from .results import MuscleContribution, MuscleVolume, PlanVolume, SessionRef
+from .session_rating import rate_session, weekly_status
 from .volume_targets import VolumeTargets
 from .volume_warnings import muscle_warnings
 
@@ -18,10 +13,11 @@ class VolumeCalculator:
 
     sets(slot, muscle) = slot.sets x (1.0 if direct else 0.5)
     where "direct" means the exercise's weight for the muscle >= 0.75.
+    Groups (e.g. back) are rated separately, without double counting.
     """
 
     def __init__(self, targets=None):
-        self.targets = targets or VolumeTargets.for_profile()
+        self.targets = targets or VolumeTargets.for_goal()
 
     def calculate(self, sessions, muscle_groups):
         """`sessions`: SessionInput list in weekly order (each done once a week).
@@ -62,7 +58,9 @@ class VolumeCalculator:
 
         return PlanVolume(
             sessions=[SessionRef(session.id, session.name) for session in sessions],
+            goal=self.targets.goal,
             muscles=muscles,
+            groups=group_volumes(sessions, self.targets),
             warnings=warnings,
         )
 
@@ -73,14 +71,7 @@ class VolumeCalculator:
                        raw_sets, contributions):
         threshold = self.targets.min_sets_to_count_session
         per_session = [
-            SessionVolume(
-                session_id=session.id,
-                sets=round(sets, 1),
-                status=_rate(sets, target.session_min, target.session_max),
-                intensity=round(sets / target.session_ideal, 2)
-                if target.session_ideal else 0.0,
-                trained=sets >= threshold,
-            )
+            rate_session(session.id, sets, target, threshold)
             for session, sets in zip(sessions, sets_by_session, strict=True)
         ]
         weekly = sum(sets_by_session)
@@ -92,7 +83,7 @@ class VolumeCalculator:
             direct_sets=raw_sets[True],
             indirect_sets=raw_sets[False],
             frequency=frequency,
-            status=_weekly_status(weekly, frequency, sets_by_session, target),
+            status=weekly_status(weekly, frequency, sets_by_session, target),
             per_session=per_session,
             target=target,
             contributions=sorted(
@@ -105,20 +96,3 @@ class VolumeCalculator:
             ),
         )
 
-
-def _rate(value, minimum, maximum):
-    if value < minimum:
-        return VolumeStatus.LOW
-    if value > maximum:
-        return VolumeStatus.HIGH
-    return VolumeStatus.OK
-
-
-def _weekly_status(weekly, frequency, sets_by_session, target):
-    """Low wins over high: missing stimulus is the bigger problem."""
-    if frequency < target.freq_min or weekly < target.weekly_min:
-        return VolumeStatus.LOW
-    if (frequency > target.freq_max or weekly > target.weekly_max
-            or any(sets > target.session_max for sets in sets_by_session)):
-        return VolumeStatus.HIGH
-    return VolumeStatus.OK
