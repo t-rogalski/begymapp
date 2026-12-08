@@ -41,6 +41,7 @@ def generate_plan(*, training_days, experience_level, user_form_data):
             'slots': _generate_slots(
                 workout['slots'], candidates, user_form_data,
                 goal=goal, experience_level=experience_level,
+                training_days=days_per_week,
             ),
         }
         for day_number, workout in enumerate(template['workouts'], start=1)
@@ -104,14 +105,15 @@ def _load_candidates(workouts):
     }
 
 
-def _generate_slots(slots, candidates, user_form_data, *, goal, experience_level):
+def _generate_slots(slots, candidates, user_form_data, *, goal, experience_level,
+                    training_days):
     """Generate a workout's slots without repeating an exercise in it."""
     used = set()
     generated = []
     for slot in slots:
         generated.append(_generate_slot(
             slot, candidates, user_form_data, used, goal=goal,
-            experience_level=experience_level,
+            experience_level=experience_level, training_days=training_days,
         ))
         if generated[-1]['selected_exercise']:
             used.add(generated[-1]['selected_exercise']['exercise'].id)
@@ -134,12 +136,13 @@ def _rank_for_slot(slot, candidates, user_form_data, used):
     return ranked
 
 
-def _generate_slot(slot, candidates, user_form_data, used, *, goal, experience_level):
+def _generate_slot(slot, candidates, user_form_data, used, *, goal, experience_level,
+                   training_days):
     pattern = slot['pattern']
     recommendations = _rank_for_slot(slot, candidates, user_form_data, used)
     selected = recommendations[0] if recommendations else None
     prescription, rep_prescription, time_prescription = slot_prescriptions(
-        slot, goal, selected, experience_level,
+        slot, goal, selected, experience_level, training_days,
     )
     return {
         'order': slot['order'],

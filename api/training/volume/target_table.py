@@ -7,7 +7,9 @@ MAV (beyond it status is HIGH).
 Scaling (minimum and ideal only; the weekly ceiling never moves):
 - strength: x STRENGTH_MIN_RATIO (less volume, more intensity),
 - 2 training days: x TWO_DAY_MIN_RATIO (2x FBW cannot fit 10-20 sets
-  per muscle without overloading a session); both stack for strength.
+  per muscle without overloading a session); both stack for strength,
+- intermediate (and advanced) lifters: x LEVEL_MIN_RATIO, rounded up -
+  they need more than MEV to keep progressing. Beginners use MEV.
 Per-session cap: ceil(weekly max x SESSION_CAP_RATIO[goal]).
 Full-body splits (2-3 days) have no calf slot, so calves are optional there.
 """
@@ -18,6 +20,7 @@ from fitness.models import AppUser
 
 HYPERTROPHY = AppUser.Goal.HYPERTROPHY
 STRENGTH = AppUser.Goal.STRENGTH
+Level = AppUser.ExperienceLevel
 DEFAULT_GOAL = HYPERTROPHY
 GOALS = (HYPERTROPHY, STRENGTH)
 
@@ -25,12 +28,13 @@ STRENGTH_MIN_RATIO = 0.7
 TWO_DAY_MIN_RATIO = 0.65
 LOW_FREQUENCY_DAYS = 2
 SESSION_CAP_RATIO = {HYPERTROPHY: 0.5, STRENGTH: 0.4}
+LEVEL_MIN_RATIO = {Level.INTERMEDIATE: 1.2, Level.ADVANCED: 1.2}
 
 DIRECT_SESSION = (3, 6)  # session (min, ideal) before scaling
 DIRECT_FREQ = (2, 3)
 INDIRECT_SESSION = (0, 3)
 INDIRECT_FREQ = (0, 3)
-BACK_FREQ = (2, 6)  # every lower-body day loads the back too
+BACK_FREQ = (2, 6)  # heavy hinge days load the back too
 
 
 def _base(weekly, session=DIRECT_SESSION, freq=DIRECT_FREQ):
@@ -46,10 +50,10 @@ BASE_MUSCLES = {
     'quads': LARGE,
     'hamstrings': LARGE,
     'glutes': LARGE,
-    # Lats + upper back (retractors) + lower back (erectors) in one muscle:
-    # ~15 sets of pulling plus ~5 indirect sets from squats and hinges
-    # (RP: back MAV up to ~22, MRV ~25). Trained on nearly every day.
-    'back': _base((10, 16, 24), freq=BACK_FREQ),
+    # Lats + upper back (retractors) + lower back (erectors) in one muscle,
+    # same range as the other large muscles. Only pulls count fully; heavy
+    # hinges (deadlifts, RDL, good morning) add half a set.
+    'back': _base((10, 15, 20), freq=BACK_FREQ),
     'biceps': ARMS,
     'triceps': ARMS,
     'lateral_delt': ARMS,
@@ -86,6 +90,15 @@ def _round(value):
     return int(value + 0.5)
 
 
+def _ceil(value):
+    return math.ceil(round(value, 6))  # 10 x 0.7 x 1.2 must not become 8.400001
+
+
+def level_key(level):
+    """Levels that change targets; anything else -> None (MEV, cache key)."""
+    return level if level in LEVEL_MIN_RATIO else None
+
+
 def optional_muscles(training_days):
     return frozenset(
         muscle for muscle, days in OPTIONAL_BY_DAYS.items() if training_days in days
@@ -98,14 +111,23 @@ def _optional(config):
             'freq': (0, config['freq'][1])}
 
 
-def scale(config, goal, training_days=None):
+def weekly_min(base_min, goal, training_days=None, level=None):
+    ratio = min_ratio(goal, training_days)
+    level_ratio = LEVEL_MIN_RATIO.get(level)
+    if level_ratio is None:
+        return _round(base_min * ratio)
+    return _ceil(base_min * ratio * level_ratio)
+
+
+def scale(config, goal, training_days=None, level=None):
     """Base (hypertrophy) config -> {'weekly', 'session', 'freq'} for a goal."""
     ratio = min_ratio(goal, training_days)
     w_min, w_ideal, w_max = config['weekly']
     s_min, s_ideal = config['session']
     cap = math.ceil(w_max * SESSION_CAP_RATIO[goal])
+    low = weekly_min(w_min, goal, training_days, level)
     return {
-        'weekly': (_round(w_min * ratio), _round(w_ideal * ratio), w_max),
+        'weekly': (low, max(_round(w_ideal * ratio), low), w_max),
         'session': (min(_round(s_min * ratio), cap), min(_round(s_ideal * ratio), cap), cap),
         'freq': config['freq'],
     }
@@ -118,10 +140,10 @@ def relevant_days(training_days):
 
 
 @lru_cache(maxsize=None)
-def targets_for(goal, training_days=None):
-    """{muscle: config} for a goal and weekly training days."""
+def targets_for(goal, training_days=None, level=None):
+    """{muscle: config} for a goal, weekly training days and level."""
     optional = optional_muscles(training_days)
     return {
-        name: scale(_optional(cfg) if name in optional else cfg, goal, training_days)
+        name: scale(_optional(cfg) if name in optional else cfg, goal, training_days, level)
         for name, cfg in BASE_MUSCLES.items()
     }

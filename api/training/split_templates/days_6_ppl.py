@@ -4,6 +4,8 @@ Each slot: P / S / A(pattern, h=..., s=...)
 - P = primary, S = secondary, A = accessory (which exercises are picked),
 - h = hypertrophy, s = strength: (sets, reps_min, reps_max, rir, rest_sec).
 Hypertrophy: A days lead with 5-7 reps, B days with 6-8 (heavy / moderate).
+`prefer='hamstrings'`: the secondary hinge is a hamstring-dominant one, so
+a hip thrust on Legs B still leaves enough hamstring work.
 """
 from .slots import (
     A, BICEPS, CALVES, CHEST, CORE, HAMS, HINGE, H_PULL, H_PUSH, LATERAL,
@@ -30,7 +32,8 @@ TEMPLATE = {
                  ),
         _workout('Legs A',
                  P(SQUAT,   h=(3, 5, 7, 2, 180),  s=(4, 3, 5, 2, 210)),
-                 S(HINGE,   h=(3, 8, 10, 2, 150), s=(3, 5, 7, 2, 180)),
+                 S(HINGE,   h=(3, 8, 10, 2, 150), s=(3, 5, 7, 2, 180),
+                   prefer='hamstrings'),
                  A(QUADS,   h=(3, 10, 15, 1, 90), s=(2, 10, 15, 1, 90)),
                  A(HAMS,    h=(3, 10, 15, 1, 90), s=(2, 10, 15, 1, 90)),
                  A(CALVES,  h=(3, 10, 15, 1, 75), s=(2, 10, 15, 1, 75)),

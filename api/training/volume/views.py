@@ -32,5 +32,6 @@ def volume_preview(request):
     data = serializer.validated_data
     volume = calculate_preview_volume(
         data['sessions'], goal=data.get('goal') or request.user.goal,
+        experience_level=data.get('experience_level') or request.user.experience_level,
     )
     return Response(PlanVolumeSerializer(volume).data)

@@ -74,3 +74,7 @@ class VolumePreviewRequestSerializer(serializers.Serializer):
     sessions = PreviewSessionSerializer(many=True, max_length=14)
     # Defaults to the user's goal; the generator preview passes its own.
     goal = serializers.ChoiceField(choices=AppUser.Goal.choices, required=False)
+    # Defaults to the user's level; the generator preview passes the plan's.
+    experience_level = serializers.ChoiceField(
+        choices=AppUser.ExperienceLevel.choices, required=False,
+    )
