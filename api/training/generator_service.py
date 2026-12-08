@@ -3,6 +3,7 @@ from django.utils import timezone
 from fitness.models import Exercise
 
 from .exercise_scoring import rank_exercises
+from .slot_preferences import favour_muscle
 from .slot_prescription import slot_prescriptions
 from .split_templates import (
     ACCESSORY,
@@ -118,8 +119,13 @@ def _generate_slots(slots, candidates, user_form_data, *, goal, experience_level
 
 
 def _rank_for_slot(slot, candidates, user_form_data, used):
-    """Pick from exercises of the slot's role; adjacent roles only fill gaps."""
+    """Pick from exercises of the slot's role; adjacent roles only fill gaps.
+
+    A slot with `prefer` picks among exercises loading that muscle the most.
+    """
     preferred, fallback = role_pools(candidates.get(slot['pattern'], []), slot['role'], used)
+    if slot.get('prefer'):
+        preferred, fallback = favour_muscle(preferred, fallback, slot['prefer'])
     ranked = rank_exercises(preferred, slot['order'], user_form_data)
     if len(ranked) < MIN_POOL:
         ranked += rank_exercises(

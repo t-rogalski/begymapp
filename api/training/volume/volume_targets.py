@@ -10,7 +10,7 @@ from types import MappingProxyType
 
 from fitness.models import Exercise
 
-from .target_table import DEFAULT_GOAL, TARGETS_BY_GOAL
+from .target_table import DEFAULT_GOAL, GOALS, relevant_days, targets_for
 
 DIRECT_WEIGHT_THRESHOLD = Exercise.PRIMARY_WEIGHT_THRESHOLD
 DIRECT_SET_VALUE = 1.0
@@ -42,7 +42,6 @@ def _frozen(config):
 @dataclass(frozen=True)
 class VolumeTargets:
     muscles: MappingProxyType = field(default_factory=lambda: MappingProxyType({}))
-    groups: MappingProxyType = field(default_factory=lambda: MappingProxyType({}))
     goal: str = DEFAULT_GOAL
     direct_weight_threshold: float = DIRECT_WEIGHT_THRESHOLD
     direct_set_value: float = DIRECT_SET_VALUE
@@ -50,16 +49,15 @@ class VolumeTargets:
     min_sets_to_count_session: float = MIN_SETS_TO_COUNT_SESSION
 
     @classmethod
-    def for_goal(cls, goal=DEFAULT_GOAL, **overrides):
-        goal = goal if goal in TARGETS_BY_GOAL else DEFAULT_GOAL
-        muscles, groups = TARGETS_BY_GOAL[goal]
-        return cls(muscles=_frozen(muscles), groups=_frozen(groups), goal=goal, **overrides)
+    def for_goal(cls, goal=DEFAULT_GOAL, training_days=None, **overrides):
+        """Targets for a goal; 2 training days lower the minimums and 2-3 days
+        make calves optional (see target_table.py)."""
+        goal = goal if goal in GOALS else DEFAULT_GOAL
+        muscles = targets_for(goal, relevant_days(training_days))
+        return cls(muscles=_frozen(muscles), goal=goal, **overrides)
 
     def for_muscle(self, muscle):
         return self.muscles.get(muscle)
-
-    def for_group(self, group):
-        return self.groups.get(group)
 
     def is_direct(self, weight):
         return weight >= self.direct_weight_threshold

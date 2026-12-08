@@ -1,7 +1,6 @@
 """Pure plan -> sets-per-muscle calculation (no ORM, no generator)."""
 from collections import defaultdict
 
-from .group_volume import group_volumes
 from .results import MuscleContribution, MuscleVolume, PlanVolume, SessionRef
 from .session_rating import rate_session, weekly_status
 from .volume_targets import VolumeTargets
@@ -13,7 +12,7 @@ class VolumeCalculator:
 
     sets(slot, muscle) = slot.sets x (1.0 if direct else 0.5)
     where "direct" means the exercise's weight for the muscle >= 0.75.
-    Groups (e.g. back) are rated separately, without double counting.
+    Back is one muscle (lats + upper + lower back), so nothing is counted twice.
     """
 
     def __init__(self, targets=None):
@@ -60,7 +59,6 @@ class VolumeCalculator:
             sessions=[SessionRef(session.id, session.name) for session in sessions],
             goal=self.targets.goal,
             muscles=muscles,
-            groups=group_volumes(sessions, self.targets),
             warnings=warnings,
         )
 

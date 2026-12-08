@@ -3,15 +3,18 @@ from .plan_loader import build_preview_sessions, load_muscle_groups, load_plan_s
 from .volume_targets import VolumeTargets
 
 
-def calculator_for(goal):
-    return VolumeCalculator(VolumeTargets.for_goal(goal))
+def calculator_for(goal, training_days=None):
+    """Each session is one training day, so the session count sets the days."""
+    return VolumeCalculator(VolumeTargets.for_goal(goal, training_days=training_days))
 
 
 def calculate_plan_volume(plan, goal=None, calculator=None):
-    calculator = calculator or calculator_for(goal or plan.user.goal)
-    return calculator.calculate(load_plan_sessions(plan), load_muscle_groups())
+    sessions = load_plan_sessions(plan)
+    calculator = calculator or calculator_for(goal or plan.user.goal, len(sessions))
+    return calculator.calculate(sessions, load_muscle_groups())
 
 
 def calculate_preview_volume(sessions_data, goal=None, calculator=None):
-    calculator = calculator or calculator_for(goal)
-    return calculator.calculate(build_preview_sessions(sessions_data), load_muscle_groups())
+    sessions = build_preview_sessions(sessions_data)
+    calculator = calculator or calculator_for(goal, len(sessions))
+    return calculator.calculate(sessions, load_muscle_groups())

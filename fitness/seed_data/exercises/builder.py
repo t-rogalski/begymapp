@@ -2,8 +2,8 @@
 
 Muscle weights follow the hypertrophy table "Exercises and Muscle Groups
 Trained" (Helms): primary muscle group -> 1.0 (a full set), secondary ->
-0.5. Erectors map to `lower_back`, scapular retractors to `upper_back`;
-isolation exercises train only their target muscle. Kept in data, not logic.
+0.5. Lats, scapular retractors and erectors share one `back` muscle (the
+highest weight wins); `traps` stay separate; isolation exercises train only their target muscle. Kept in data, not logic.
 `rir_only` marks bodyweight exercises prescribed by RIR alone (no rep range).
 """
 

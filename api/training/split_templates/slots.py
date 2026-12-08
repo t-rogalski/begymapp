@@ -20,6 +20,7 @@ HAMS = 'isolation_hamstrings'
 CHEST = 'isolation_chest'
 BACK = 'isolation_back'
 LATERAL = 'isolation_lateral_delt'
+REAR_DELT = 'isolation_rear_delt'
 BICEPS = 'isolation_biceps'
 TRICEPS = 'isolation_triceps'
 CALVES = 'calves'
@@ -53,24 +54,28 @@ CORE_TIMED = {
 }
 
 
-def _slot(role, pattern, h, s):
-    return {
+def _slot(role, pattern, h, s, prefer=None):
+    """`prefer`: muscle whose strongest exercises the slot picks first."""
+    slot = {
         'pattern': pattern,
         'role': role,
         'schemes': {HYPERTROPHY: Scheme(*h), STRENGTH: Scheme(*s)},
     }
+    if prefer:
+        slot['prefer'] = prefer
+    return slot
 
 
-def P(pattern, *, h, s):  # noqa: N802 - short names keep templates readable
-    return _slot(PRIMARY, pattern, h, s)
+def P(pattern, *, h, s, prefer=None):  # noqa: N802 - short names keep templates readable
+    return _slot(PRIMARY, pattern, h, s, prefer)
 
 
-def S(pattern, *, h, s):  # noqa: N802
-    return _slot(SECONDARY, pattern, h, s)
+def S(pattern, *, h, s, prefer=None):  # noqa: N802
+    return _slot(SECONDARY, pattern, h, s, prefer)
 
 
-def A(pattern, *, h, s):  # noqa: N802
-    return _slot(ACCESSORY, pattern, h, s)
+def A(pattern, *, h, s, prefer=None):  # noqa: N802
+    return _slot(ACCESSORY, pattern, h, s, prefer)
 
 
 def _workout(day_name, *slots):

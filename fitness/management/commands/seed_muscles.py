@@ -10,10 +10,8 @@ MUSCLES = {
     'front_delt': G.SHOULDERS,
     'lateral_delt': G.SHOULDERS,
     'rear_delt': G.SHOULDERS,
-    'lats': G.BACK,
-    'upper_back': G.BACK,
+    'back': G.BACK,  # lats + upper back (retractors) + lower back (erectors)
     'traps': G.BACK,
-    'lower_back': G.BACK,
     'biceps': G.ARMS,
     'triceps': G.ARMS,
     'forearms': G.ARMS,

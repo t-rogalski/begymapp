@@ -46,14 +46,6 @@ class MuscleVolumeSerializer(serializers.Serializer):
     contributions = MuscleContributionSerializer(many=True)
 
 
-class GroupVolumeSerializer(serializers.Serializer):
-    weekly_sets = serializers.FloatField()
-    frequency = serializers.IntegerField()
-    status = serializers.CharField()
-    per_session = SessionVolumeSerializer(many=True)
-    target = MuscleTargetSerializer()
-
-
 class VolumeWarningSerializer(serializers.Serializer):
     code = serializers.CharField()
     muscle = serializers.CharField()
@@ -63,7 +55,6 @@ class VolumeWarningSerializer(serializers.Serializer):
 class PlanVolumeSerializer(serializers.Serializer):
     sessions = SessionRefSerializer(many=True)
     muscles = serializers.DictField(child=MuscleVolumeSerializer())
-    groups = serializers.DictField(child=GroupVolumeSerializer())
     goal = serializers.CharField()
     warnings = VolumeWarningSerializer(many=True)
 

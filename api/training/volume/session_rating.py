@@ -1,4 +1,4 @@
-"""Shared rating rules for a muscle or a muscle group."""
+"""Rating rules shared by every muscle (weekly and per-session status)."""
 from .results import SessionVolume, VolumeStatus
 
 
