@@ -21,7 +21,6 @@ class Exercise(models.Model):
         ISOLATION_LATERAL_DELT = 'isolation_lateral_delt', 'Isolation lateral delt'
         ISOLATION_REAR_DELT = 'isolation_rear_delt', 'Isolation rear delt'
         ISOLATION_CHEST = 'isolation_chest', 'Isolation chest'
-        ISOLATION_ABS = 'isolation_abs', 'Isolation abs'
         ISOLATION_TRAPS = 'isolation_traps', 'Isolation traps'
         ISOLATION_LATS = 'isolation_lats', 'Isolation lats'
         ISOLATION_BICEPS = 'isolation_biceps', 'Isolation biceps'
