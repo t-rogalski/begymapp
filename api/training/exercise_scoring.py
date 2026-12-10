@@ -6,15 +6,17 @@
 - Strength primary slots: equipment plus a bonus for the main lifts. SFR is
   ignored there, so heavy barbell lifts do not lose to machines.
 - A slot's `prefer` muscle adds a bonus scaled by the exercise's muscle weight.
+- Earlier picks of the plan adjust the score (see context_points.py).
 """
 from fitness.models import Exercise
 from fitness.models.users import Equipment
 
+from .context_points import SFR_STEP, context_points, max_context_points
+from .scoring_context import ScoringContext
 from .slot_preferences import muscle_weight
 from .split_templates import PRIMARY, SECONDARY, STRENGTH
 
-MAX_SCORE = 100
-SFR_WEIGHT = 20  # SFR is an integer 1-5, so the base score is 20-100
+MAX_SCORE = 100  # SFR is an integer 1-5, so SFR * SFR_STEP is 20-100
 
 STRENGTH_EQUIPMENT_SCORES = {
     Equipment.BARBELL: 85,
@@ -42,18 +44,22 @@ MAIN_LIFT_BONUS = 15  # barbell / pull-up bar 85 + 15 = MAX_SCORE
 BILATERAL_BONUS = 30
 
 # Must stay below 65 (dumbbell 75 - other 10), so that a preferred muscle
-# never lifts a machine above free weights in a strength primary slot.
+# never lifts a machine above free weights in a strength primary slot (before
+# the penalty for a repeated heavy axial load).
 # Half of it (muscle weight 1.0 vs 0.5) outweighs one SFR point, but not two.
 PREFER_BONUS = 60
 
 
-def calculate_exercise_score(exercise, *, goal, role, prefer=None):
-    """Score how well `exercise` fits a slot of `role` for `goal`."""
-    best_possible = MAX_SCORE
+def calculate_exercise_score(exercise, *, goal, role, prefer=None, context=None):
+    """Score how well `exercise` fits a slot of `role` for `goal`.
+
+    `context` holds the earlier picks; without it the plan counts as empty.
+    """
+    best_possible = MAX_SCORE + max_context_points(goal, role)
     if goal == STRENGTH and role == PRIMARY:
         score = _strength_primary_score(exercise)
     else:
-        score = exercise.sfr * SFR_WEIGHT
+        score = exercise.sfr * SFR_STEP
     if goal == STRENGTH and role == SECONDARY:
         best_possible += BILATERAL_BONUS
         if _earns_bilateral_bonus(exercise):
@@ -61,7 +67,10 @@ def calculate_exercise_score(exercise, *, goal, role, prefer=None):
     if prefer:
         best_possible += PREFER_BONUS
         score += PREFER_BONUS * muscle_weight(exercise, prefer)
-    return round(score * MAX_SCORE / best_possible, 2)
+    score += context_points(
+        exercise, goal=goal, role=role, context=context or ScoringContext(),
+    )
+    return round(min(max(score * MAX_SCORE / best_possible, 0), MAX_SCORE), 2)
 
 
 def _strength_primary_score(exercise):
@@ -85,7 +94,7 @@ def _earns_bilateral_bonus(exercise):
     )
 
 
-def rank_exercises(exercises, *, goal, role, prefer=None, limit=3):
+def rank_exercises(exercises, *, goal, role, prefer=None, context=None, limit=3):
     """Return up to `limit` `{exercise, score}` entries, best first.
 
     Equal scores are ordered by name, so the result never depends on input order.
@@ -93,7 +102,9 @@ def rank_exercises(exercises, *, goal, role, prefer=None, limit=3):
     ranked = [
         {
             'exercise': exercise,
-            'score': calculate_exercise_score(exercise, goal=goal, role=role, prefer=prefer),
+            'score': calculate_exercise_score(
+                exercise, goal=goal, role=role, prefer=prefer, context=context,
+            ),
         }
         for exercise in exercises
     ]

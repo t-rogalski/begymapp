@@ -3,6 +3,7 @@ from django.utils import timezone
 from fitness.models import Exercise
 
 from .exercise_scoring import rank_exercises
+from .scoring_context import ScoringContext
 from .slot_preferences import favour_muscle
 from .slot_prescription import slot_prescriptions
 from .split_templates import (
@@ -32,7 +33,7 @@ def generate_plan(*, training_days, experience_level, user_form_data):
     candidates = _load_candidates(template['workouts'])
     week_days = _week_day_by_workout(template['recommended_schedule'])
     goal = resolve_goal(user_form_data.get('goals'))
-    used_in_plan = set()
+    context = ScoringContext()
 
     days = [
         {
@@ -40,7 +41,7 @@ def generate_plan(*, training_days, experience_level, user_form_data):
             'week_day': week_days.get(workout['day_name']),
             'name': workout['day_name'],
             'slots': _generate_slots(
-                workout['slots'], candidates, used_in_plan,
+                workout['slots'], candidates, context,
                 goal=goal, experience_level=experience_level,
                 training_days=days_per_week,
             ),
@@ -105,27 +106,25 @@ def _load_candidates(workouts):
     }
 
 
-def _generate_slots(slots, candidates, used_in_plan, *, goal, experience_level,
+def _generate_slots(slots, candidates, context, *, goal, experience_level,
                     training_days):
     """Generate a workout's slots without repeating an exercise in the plan.
 
-    Selected exercises are added to `used_in_plan`, shared by all workouts.
+    Selected exercises are added to `context`, shared by all workouts.
     """
-    used_today = set()
+    context.start_session()
     generated = []
     for slot in slots:
         generated.append(_generate_slot(
-            slot, candidates, used_today, used_in_plan, goal=goal,
+            slot, candidates, context, goal=goal,
             experience_level=experience_level, training_days=training_days,
         ))
         if generated[-1]['selected_exercise']:
-            exercise_id = generated[-1]['selected_exercise']['exercise'].id
-            used_today.add(exercise_id)
-            used_in_plan.add(exercise_id)
+            context.add(generated[-1]['selected_exercise']['exercise'])
     return generated
 
 
-def _rank_for_slot(slot, candidates, exclude, goal):
+def _rank_for_slot(slot, candidates, exclude, goal, context):
     """Pick from exercises of the slot's role; adjacent roles only fill gaps.
 
     A slot with `prefer` picks among exercises loading that muscle the most.
@@ -134,21 +133,19 @@ def _rank_for_slot(slot, candidates, exclude, goal):
     preferred, fallback = role_pools(candidates.get(slot['pattern'], []), role, exclude)
     if prefer:
         preferred, fallback = favour_muscle(preferred, fallback, prefer)
-    ranked = rank_exercises(preferred, goal=goal, role=role, prefer=prefer, limit=MIN_POOL)
+    scoring = {'goal': goal, 'role': role, 'prefer': prefer, 'context': context}
+    ranked = rank_exercises(preferred, **scoring, limit=MIN_POOL)
     if len(ranked) < MIN_POOL:
-        ranked += rank_exercises(
-            fallback, goal=goal, role=role, prefer=prefer, limit=MIN_POOL - len(ranked),
-        )
+        ranked += rank_exercises(fallback, **scoring, limit=MIN_POOL - len(ranked))
     return ranked
 
 
-def _generate_slot(slot, candidates, used_today, used_in_plan, *, goal, experience_level,
-                   training_days):
+def _generate_slot(slot, candidates, context, *, goal, experience_level, training_days):
     pattern = slot['pattern']
     # Repeat an exercise from another day only when the pattern has no unused one.
     recommendations = (
-        _rank_for_slot(slot, candidates, used_in_plan, goal)
-        or _rank_for_slot(slot, candidates, used_today, goal)
+        _rank_for_slot(slot, candidates, context.used_in_plan, goal, context)
+        or _rank_for_slot(slot, candidates, context.used_today, goal, context)
     )
     selected = recommendations[0] if recommendations else None
     prescription, rep_prescription, time_prescription = slot_prescriptions(
