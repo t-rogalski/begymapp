@@ -32,6 +32,7 @@ def generate_plan(*, training_days, experience_level, user_form_data):
     candidates = _load_candidates(template['workouts'])
     week_days = _week_day_by_workout(template['recommended_schedule'])
     goal = resolve_goal(user_form_data.get('goals'))
+    used_in_plan = set()
 
     days = [
         {
@@ -39,7 +40,7 @@ def generate_plan(*, training_days, experience_level, user_form_data):
             'week_day': week_days.get(workout['day_name']),
             'name': workout['day_name'],
             'slots': _generate_slots(
-                workout['slots'], candidates, user_form_data,
+                workout['slots'], candidates, used_in_plan,
                 goal=goal, experience_level=experience_level,
                 training_days=days_per_week,
             ),
@@ -56,7 +57,6 @@ def generate_plan(*, training_days, experience_level, user_form_data):
         'recommended_schedule': build_schedule(template['recommended_schedule']),
         'days': days,
     }
-
 
 
 def resolve_goal(goals):
@@ -105,41 +105,51 @@ def _load_candidates(workouts):
     }
 
 
-def _generate_slots(slots, candidates, user_form_data, *, goal, experience_level,
+def _generate_slots(slots, candidates, used_in_plan, *, goal, experience_level,
                     training_days):
-    """Generate a workout's slots without repeating an exercise in it."""
-    used = set()
+    """Generate a workout's slots without repeating an exercise in the plan.
+
+    Selected exercises are added to `used_in_plan`, shared by all workouts.
+    """
+    used_today = set()
     generated = []
     for slot in slots:
         generated.append(_generate_slot(
-            slot, candidates, user_form_data, used, goal=goal,
+            slot, candidates, used_today, used_in_plan, goal=goal,
             experience_level=experience_level, training_days=training_days,
         ))
         if generated[-1]['selected_exercise']:
-            used.add(generated[-1]['selected_exercise']['exercise'].id)
+            exercise_id = generated[-1]['selected_exercise']['exercise'].id
+            used_today.add(exercise_id)
+            used_in_plan.add(exercise_id)
     return generated
 
 
-def _rank_for_slot(slot, candidates, user_form_data, used):
+def _rank_for_slot(slot, candidates, exclude, goal):
     """Pick from exercises of the slot's role; adjacent roles only fill gaps.
 
     A slot with `prefer` picks among exercises loading that muscle the most.
     """
-    preferred, fallback = role_pools(candidates.get(slot['pattern'], []), slot['role'], used)
-    if slot.get('prefer'):
-        preferred, fallback = favour_muscle(preferred, fallback, slot['prefer'])
-    ranked = rank_exercises(preferred, slot['order'], user_form_data)
+    role, prefer = slot['role'], slot.get('prefer')
+    preferred, fallback = role_pools(candidates.get(slot['pattern'], []), role, exclude)
+    if prefer:
+        preferred, fallback = favour_muscle(preferred, fallback, prefer)
+    ranked = rank_exercises(preferred, goal=goal, role=role, prefer=prefer, limit=MIN_POOL)
     if len(ranked) < MIN_POOL:
         ranked += rank_exercises(
-            fallback, slot['order'], user_form_data, limit=MIN_POOL - len(ranked),
+            fallback, goal=goal, role=role, prefer=prefer, limit=MIN_POOL - len(ranked),
         )
     return ranked
 
 
-def _generate_slot(slot, candidates, user_form_data, used, *, goal, experience_level,
+def _generate_slot(slot, candidates, used_today, used_in_plan, *, goal, experience_level,
                    training_days):
     pattern = slot['pattern']
-    recommendations = _rank_for_slot(slot, candidates, user_form_data, used)
+    # Repeat an exercise from another day only when the pattern has no unused one.
+    recommendations = (
+        _rank_for_slot(slot, candidates, used_in_plan, goal)
+        or _rank_for_slot(slot, candidates, used_today, goal)
+    )
     selected = recommendations[0] if recommendations else None
     prescription, rep_prescription, time_prescription = slot_prescriptions(
         slot, goal, selected, experience_level, training_days,

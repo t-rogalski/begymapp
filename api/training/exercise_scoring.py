@@ -1,23 +1,101 @@
-import random
+"""Deterministic exercise scoring (0.00-100.00, higher = better fit).
+
+- Hypertrophy (every slot) and strength accessory slots: SFR only.
+- Strength secondary slots: SFR plus a bonus for bilateral exercises
+  (except squats).
+- Strength primary slots: equipment plus a bonus for the main lifts. SFR is
+  ignored there, so heavy barbell lifts do not lose to machines.
+- A slot's `prefer` muscle adds a bonus scaled by the exercise's muscle weight.
+"""
+from fitness.models import Exercise
+from fitness.models.users import Equipment
+
+from .slot_preferences import muscle_weight
+from .split_templates import PRIMARY, SECONDARY, STRENGTH
+
+MAX_SCORE = 100
+SFR_WEIGHT = 20  # SFR is an integer 1-5, so the base score is 20-100
+
+STRENGTH_EQUIPMENT_SCORES = {
+    Equipment.BARBELL: 85,
+    Equipment.PULL_UP_BAR: 85,
+    Equipment.DUMBBELL: 75,
+}
+OTHER_EQUIPMENT_SCORE = 10
+# Vertical pulls only: below the pull-up (100), above its variants (85), so a
+# pulldown is the first alternative for users who cannot do pull-ups yet.
+CABLE_VERTICAL_PULL_SCORE = 90
+
+# One canonical lift per compound pattern; it leads strength primary slots.
+# Names as in fitness/seed_data/exercises.
+MAIN_LIFTS = frozenset({
+    'Przysiad ze sztangą',                  # back squat
+    'Martwy ciąg klasyczny',                # conventional deadlift
+    'Wyciskanie sztangi leżąc',             # barbell bench press
+    'Wyciskanie sztangi nad głowę stojąc',  # standing overhead press
+    'Podciąganie na drążku',                # pull-up
+    'Wiosłowanie sztangą',                  # barbell row
+})
+MAIN_LIFT_BONUS = 15  # barbell / pull-up bar 85 + 15 = MAX_SCORE
+
+# Strength secondary slots: outweighs one SFR point, but not two.
+BILATERAL_BONUS = 30
+
+# Must stay below 65 (dumbbell 75 - other 10), so that a preferred muscle
+# never lifts a machine above free weights in a strength primary slot.
+# Half of it (muscle weight 1.0 vs 0.5) outweighs one SFR point, but not two.
+PREFER_BONUS = 60
 
 
-def calculate_exercise_score(exercise, slot_order, user_form_data):
-    """Score how well `exercise` fits a slot (0.00–100.00).
+def calculate_exercise_score(exercise, *, goal, role, prefer=None):
+    """Score how well `exercise` fits a slot of `role` for `goal`."""
+    best_possible = MAX_SCORE
+    if goal == STRENGTH and role == PRIMARY:
+        score = _strength_primary_score(exercise)
+    else:
+        score = exercise.sfr * SFR_WEIGHT
+    if goal == STRENGTH and role == SECONDARY:
+        best_possible += BILATERAL_BONUS
+        if _earns_bilateral_bonus(exercise):
+            score += BILATERAL_BONUS
+    if prefer:
+        best_possible += PREFER_BONUS
+        score += PREFER_BONUS * muscle_weight(exercise, prefer)
+    return round(score * MAX_SCORE / best_possible, 2)
 
-    Placeholder: returns a random score until the real scoring model
-    (SFR, role, skill, axial load, joint stress, length bias) lands.
+
+def _strength_primary_score(exercise):
+    if (exercise.movement_pattern == Exercise.MovementPattern.VERTICAL_PULL
+            and exercise.equipment == Equipment.CABLE):
+        return CABLE_VERTICAL_PULL_SCORE
+    score = STRENGTH_EQUIPMENT_SCORES.get(exercise.equipment, OTHER_EQUIPMENT_SCORE)
+    return score + MAIN_LIFT_BONUS if exercise.name in MAIN_LIFTS else score
+
+
+def _earns_bilateral_bonus(exercise):
+    """Bilateral exercises that can be loaded heavily enough for strength.
+
+    Left out: RIR-only bodyweight moves (e.g. pike push-ups) and squats, where
+    the only bilateral secondary is the goblet squat, limited by the dumbbell.
     """
-    return round(random.uniform(0, 100), 2)
+    return (
+        exercise.laterality == Exercise.Laterality.BILATERAL
+        and not exercise.rir_only
+        and exercise.movement_pattern != Exercise.MovementPattern.SQUAT
+    )
 
 
-def rank_exercises(exercises, slot_order, user_form_data, limit=3):
-    """Return up to `limit` `{exercise, score}` entries, best first."""
+def rank_exercises(exercises, *, goal, role, prefer=None, limit=3):
+    """Return up to `limit` `{exercise, score}` entries, best first.
+
+    Equal scores are ordered by name, so the result never depends on input order.
+    """
     ranked = [
         {
             'exercise': exercise,
-            'score': calculate_exercise_score(exercise, slot_order, user_form_data),
+            'score': calculate_exercise_score(exercise, goal=goal, role=role, prefer=prefer),
         }
         for exercise in exercises
     ]
-    ranked.sort(key=lambda recommendation: recommendation['score'], reverse=True)
+    ranked.sort(key=lambda item: (-item['score'], item['exercise'].name))
     return ranked[:limit]

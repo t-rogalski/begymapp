@@ -2,8 +2,8 @@
 
 E.g. `S(H_PUSH, prefer='lateral_delt')` picks the incline press (the only
 horizontal press with lateral delt weight) and `P(HINGE, prefer='hamstrings')`
-keeps a hip thrust (hamstrings 0.5) out of the pick. Scoring stays random
-among the favoured exercises; the others only fill the alternatives.
+keeps a hip thrust (hamstrings 0.5) out of the pick. The scorer ranks the
+favoured exercises; the others only fill the alternatives.
 """
 
 
