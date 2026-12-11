@@ -4,14 +4,17 @@
 - Strength secondary slots: SFR plus a bonus for bilateral exercises
   (except squats).
 - Strength primary slots: equipment plus a bonus for the main lifts. SFR is
-  ignored there, so heavy barbell lifts do not lose to machines.
+  ignored there, so heavy barbell lifts do not lose to machines. A protective
+  slot (every primary exercise stresses an injured joint) scores by SFR instead.
 - A slot's `prefer` muscle adds a bonus scaled by the exercise's muscle weight.
 - Earlier picks of the plan adjust the score (see context_points.py).
+- Stress on the user's injured joints lowers it (see injuries.py).
 """
 from fitness.models import Exercise
 from fitness.models.users import Equipment
 
 from .context_points import SFR_STEP, context_points, max_context_points
+from .injuries import injury_penalty, is_joint_friendly
 from .scoring_context import ScoringContext
 from .slot_preferences import muscle_weight
 from .split_templates import PRIMARY, SECONDARY, STRENGTH
@@ -50,13 +53,25 @@ BILATERAL_BONUS = 30
 PREFER_BONUS = 60
 
 
-def calculate_exercise_score(exercise, *, goal, role, prefer=None, context=None):
+def calculate_exercise_score(exercise, *, goal, role, prefer=None, context=None,
+                             protective=False):
     """Score how well `exercise` fits a slot of `role` for `goal`.
 
-    `context` holds the earlier picks; without it the plan counts as empty.
+    `context` holds the earlier picks and the user's injuries; without it the
+    plan counts as empty and the user as healthy.
     """
+    return _to_scale(_unbounded_score(exercise, goal, role, prefer, context, protective))
+
+
+def _to_scale(score):
+    return float(min(max(score, 0), MAX_SCORE))
+
+
+def _unbounded_score(exercise, goal, role, prefer, context, protective=False):
+    """Score before clamping: penalties below 0 still decide the ranking."""
+    context = context or ScoringContext()
     best_possible = MAX_SCORE + max_context_points(goal, role)
-    if goal == STRENGTH and role == PRIMARY:
+    if goal == STRENGTH and role == PRIMARY and not protective:
         score = _strength_primary_score(exercise)
     else:
         score = exercise.sfr * SFR_STEP
@@ -67,10 +82,9 @@ def calculate_exercise_score(exercise, *, goal, role, prefer=None, context=None)
     if prefer:
         best_possible += PREFER_BONUS
         score += PREFER_BONUS * muscle_weight(exercise, prefer)
-    score += context_points(
-        exercise, goal=goal, role=role, context=context or ScoringContext(),
-    )
-    return round(min(max(score * MAX_SCORE / best_possible, 0), MAX_SCORE), 2)
+    score += context_points(exercise, goal=goal, role=role, context=context)
+    score -= injury_penalty(exercise, context.injured_joints)
+    return round(score * MAX_SCORE / best_possible, 2)
 
 
 def _strength_primary_score(exercise):
@@ -94,19 +108,25 @@ def _earns_bilateral_bonus(exercise):
     )
 
 
-def rank_exercises(exercises, *, goal, role, prefer=None, context=None, limit=3):
+def rank_exercises(exercises, *, goal, role, prefer=None, context=None, protective=False,
+                   limit=3):
     """Return up to `limit` `{exercise, score}` entries, best first.
 
-    Equal scores are ordered by name, so the result never depends on input order.
+    Equal scores are ordered by SFR (it separates bodyweight exercises, which
+    all score the same in strength primary slots), then loadable before RIR-only
+    bodyweight exercises, then by name, so the result never depends on input order.
+    In a protective slot a tie goes first to the exercise with low stress (1 or
+    less) on every injured joint.
     """
-    ranked = [
-        {
-            'exercise': exercise,
-            'score': calculate_exercise_score(
-                exercise, goal=goal, role=role, prefer=prefer, context=context,
-            ),
-        }
+    joints = (context or ScoringContext()).injured_joints if protective else ()
+    scored = [
+        (_unbounded_score(exercise, goal, role, prefer, context, protective), exercise)
         for exercise in exercises
     ]
-    ranked.sort(key=lambda item: (-item['score'], item['exercise'].name))
-    return ranked[:limit]
+    scored.sort(key=lambda item: (
+        -item[0], not is_joint_friendly(item[1], joints),
+        -item[1].sfr, item[1].rir_only, item[1].name,
+    ))
+    return [
+        {'exercise': exercise, 'score': _to_scale(score)} for score, exercise in scored[:limit]
+    ]

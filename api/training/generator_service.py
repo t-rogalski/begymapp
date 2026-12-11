@@ -1,39 +1,38 @@
 from django.utils import timezone
 
-from fitness.models import Exercise
-
+from .exercise_pools import find_pools, load_candidates, protect_injured_joints
 from .exercise_scoring import rank_exercises
+from .injuries import injured_joints
 from .scoring_context import ScoringContext
 from .slot_preferences import favour_muscle
 from .slot_prescription import slot_prescriptions
 from .split_templates import (
-    ACCESSORY,
     HYPERTROPHY,
-    PRIMARY,
     REST,
-    SECONDARY,
     STRENGTH,
     get_split_template,
     resolve_training_days,
-    source_patterns,
 )
 
-# Where to look when the slot's own role has too few exercises.
-FALLBACK_ROLES = {
-    PRIMARY: (SECONDARY,),
-    SECONDARY: (PRIMARY,),
-    ACCESSORY: (),
-}
 MIN_POOL = 3
 
 
 def generate_plan(*, training_days, experience_level, user_form_data):
+    """Build a plan from `user_form_data`: goals, available_equipment, injuries.
+
+    Without the `available_equipment` key every exercise may be used. The API
+    requires at least one item; bodyweight exercises are always added to it.
+    """
     days_per_week = resolve_training_days(training_days)
     template = get_split_template(days_per_week)
-    candidates = _load_candidates(template['workouts'])
+    candidates = load_candidates(
+        template['workouts'], user_form_data.get('available_equipment'),
+    )
     week_days = _week_day_by_workout(template['recommended_schedule'])
     goal = resolve_goal(user_form_data.get('goals'))
-    context = ScoringContext()
+    context = ScoringContext(
+        injured_joints=injured_joints(user_form_data.get('injuries') or ()),
+    )
 
     days = [
         {
@@ -87,25 +86,6 @@ def _week_day_by_workout(recommended_schedule):
     }
 
 
-def _load_candidates(workouts):
-    """Group exercises by template slot pattern (one DB query)."""
-    slot_patterns = {slot['pattern'] for workout in workouts for slot in workout['slots']}
-    sources = {pattern: source_patterns(pattern) for pattern in slot_patterns}
-    db_patterns = {db_pattern for group in sources.values() for db_pattern in group}
-
-    by_db_pattern = {pattern: [] for pattern in db_patterns}
-    exercises = Exercise.objects.filter(
-        movement_pattern__in=db_patterns,
-    ).prefetch_related('muscle_weights__muscle').order_by('name')
-    for exercise in exercises:
-        by_db_pattern[exercise.movement_pattern].append(exercise)
-
-    return {
-        pattern: [exercise for db_pattern in group for exercise in by_db_pattern[db_pattern]]
-        for pattern, group in sources.items()
-    }
-
-
 def _generate_slots(slots, candidates, context, *, goal, experience_level,
                     training_days):
     """Generate a workout's slots without repeating an exercise in the plan.
@@ -124,16 +104,21 @@ def _generate_slots(slots, candidates, context, *, goal, experience_level,
     return generated
 
 
-def _rank_for_slot(slot, candidates, exclude, goal, context):
-    """Pick from exercises of the slot's role; adjacent roles only fill gaps.
+def _rank_for_slot(slot, candidates, goal, context):
+    """Pick from exercises of the slot's role; other roles only fill gaps.
 
     A slot with `prefer` picks among exercises loading that muscle the most.
     """
     role, prefer = slot['role'], slot.get('prefer')
-    preferred, fallback = role_pools(candidates.get(slot['pattern'], []), role, exclude)
+    preferred, fallback, protective = protect_injured_joints(
+        slot, *find_pools(slot, candidates, context), context.injured_joints,
+    )
     if prefer:
         preferred, fallback = favour_muscle(preferred, fallback, prefer)
-    scoring = {'goal': goal, 'role': role, 'prefer': prefer, 'context': context}
+    scoring = {
+        'goal': goal, 'role': role, 'prefer': prefer, 'context': context,
+        'protective': protective,
+    }
     ranked = rank_exercises(preferred, **scoring, limit=MIN_POOL)
     if len(ranked) < MIN_POOL:
         ranked += rank_exercises(fallback, **scoring, limit=MIN_POOL - len(ranked))
@@ -142,11 +127,7 @@ def _rank_for_slot(slot, candidates, exclude, goal, context):
 
 def _generate_slot(slot, candidates, context, *, goal, experience_level, training_days):
     pattern = slot['pattern']
-    # Repeat an exercise from another day only when the pattern has no unused one.
-    recommendations = (
-        _rank_for_slot(slot, candidates, context.used_in_plan, goal, context)
-        or _rank_for_slot(slot, candidates, context.used_today, goal, context)
-    )
+    recommendations = _rank_for_slot(slot, candidates, goal, context)
     selected = recommendations[0] if recommendations else None
     prescription, rep_prescription, time_prescription = slot_prescriptions(
         slot, goal, selected, experience_level, training_days,
@@ -161,22 +142,3 @@ def _generate_slot(slot, candidates, context, *, goal, experience_level, trainin
         'rep_prescription': rep_prescription,
         'time_prescription': time_prescription,
     }
-
-
-def role_pools(exercises, role, exclude=()):
-    """Return (preferred, fallback) exercise lists for a slot.
-
-    `preferred` holds exercises whose role matches the slot. `fallback`
-    holds the adjacent role (primary <-> secondary), used only to fill
-    the alternatives (or the pick, when `preferred` is empty). If both
-    are empty, any remaining exercise of the pattern is used.
-    """
-    available = [exercise for exercise in exercises if exercise.id not in exclude]
-    preferred = [exercise for exercise in available if exercise.exercise_role == role]
-    fallback_roles = FALLBACK_ROLES.get(role, ())
-    fallback = [
-        exercise for exercise in available if exercise.exercise_role in fallback_roles
-    ]
-    if not preferred and not fallback:
-        fallback = available
-    return preferred, fallback

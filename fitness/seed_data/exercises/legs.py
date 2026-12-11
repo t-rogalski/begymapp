@@ -81,7 +81,7 @@ EXERCISES = [
        ratings=(4, 2, 3, 2, 2), length='stretched', loading='weight',
        joints=(0, 0, 1, 1),
        muscles={'glutes': 1.0, 'hamstrings': 1.0, 'back': 0.5}),
-    ex('Prostowanie tułowia na ławce rzymskiej 45°', 'hinge', 'secondary', 'bodyweight', 'bilateral',
+    ex('Prostowanie tułowia na ławce rzymskiej 45°', 'hinge', 'secondary', 'machine', 'bilateral',
        ratings=(4, 1, 2, 2, 2), length='midrange', loading='reps', rir_only=True,
        joints=(0, 0, 0, 2),
        muscles={'glutes': 1.0, 'hamstrings': 0.5, 'back': 0.5}),

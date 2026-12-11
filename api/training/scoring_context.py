@@ -22,6 +22,7 @@ class ScoringContext:
 
     Call `start_session` before each workout and `add` after each pick.
     """
+    injured_joints: tuple = ()  # `Exercise` joint fields, fixed for the plan
     used_in_plan: set = field(default_factory=set)  # exercise ids
     used_today: set = field(default_factory=set)
     heavy_axial_today: int = 0  # exercises with the maximum axial load
