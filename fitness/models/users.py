@@ -8,7 +8,6 @@ class Equipment(models.TextChoices):
     CABLE = 'cable', 'Cable'
     MACHINE = 'machine', 'Machine'
     SMITH_MACHINE = 'smith_machine', 'Smith machine'
-    KETTLEBELL = 'kettlebell', 'Kettlebell'
     RESISTANCE_BAND = 'resistance_band', 'Resistance band'
     PULL_UP_BAR = 'pull_up_bar', 'Pull-up bar'
     DIP_BAR = 'dip_bar', 'Dip bar'

@@ -8,6 +8,8 @@ from .split_templates.slots import (
     SQUAT, TRICEPS, V_PULL, V_PUSH,
 )
 
+ALWAYS_AVAILABLE = (Equipment.BODYWEIGHT, Equipment.RESISTANCE_BAND)
+
 # Where to look, in order, when the slot's own role has too few exercises.
 FALLBACK_ROLES = {
     PRIMARY: (SECONDARY, ACCESSORY),
@@ -33,8 +35,9 @@ SUBSTITUTE_PATTERNS = {
 def load_candidates(workouts, available_equipment=None):
     """Group exercises by slot pattern, substitutes included (one DB query).
 
-    Bodyweight exercises are always added to the chosen equipment. `None` means
-    no equipment limit. The API never passes an empty list (see
+    Bodyweight and resistance band exercises are always added to the chosen
+    equipment (every user is assumed to own a band). `None` means no equipment
+    limit. The API never passes an empty list (see
     generator_serializers.py).
     """
     patterns = {slot['pattern'] for workout in workouts for slot in workout['slots']}
@@ -48,7 +51,7 @@ def load_candidates(workouts, available_equipment=None):
     exercises = Exercise.objects.filter(movement_pattern__in=by_db_pattern)
     if available_equipment is not None:
         exercises = exercises.filter(
-            equipment__in={*available_equipment, Equipment.BODYWEIGHT},
+            equipment__in={*available_equipment, *ALWAYS_AVAILABLE},
         )
     for exercise in exercises.prefetch_related('muscle_weights__muscle').order_by('name'):
         by_db_pattern[exercise.movement_pattern].append(exercise)

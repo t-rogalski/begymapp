@@ -21,7 +21,7 @@ def generate_plan(*, training_days, experience_level, user_form_data):
     """Build a plan from `user_form_data`: goals, available_equipment, injuries.
 
     Without the `available_equipment` key every exercise may be used. The API
-    requires at least one item; bodyweight exercises are always added to it.
+    requires at least one item; bodyweight and band exercises are always added.
     """
     days_per_week = resolve_training_days(training_days)
     template = get_split_template(days_per_week)
