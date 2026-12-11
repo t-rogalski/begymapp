@@ -98,12 +98,14 @@ def _strength_primary_score(exercise):
 def _earns_bilateral_bonus(exercise):
     """Bilateral exercises that can be loaded heavily enough for strength.
 
-    Left out: RIR-only bodyweight moves (e.g. pike push-ups) and squats, where
-    the only bilateral secondary is the goblet squat, limited by the dumbbell.
+    Left out: RIR-only bodyweight moves (e.g. pike push-ups), band exercises
+    (light, hard to progress) and squats, where the only bilateral secondary is
+    the goblet squat, limited by the dumbbell.
     """
     return (
         exercise.laterality == Exercise.Laterality.BILATERAL
         and not exercise.rir_only
+        and exercise.loading_scheme != Exercise.LoadingScheme.BAND_TENSION
         and exercise.movement_pattern != Exercise.MovementPattern.SQUAT
     )
 
@@ -115,10 +117,10 @@ def rank_exercises(exercises, *, goal, role, prefer=None, context=None, protecti
     Equal scores are ordered by SFR (it separates bodyweight exercises, which
     all score the same in strength primary slots), then loadable before RIR-only
     bodyweight exercises, then by name, so the result never depends on input order.
-    In a protective slot a tie goes first to the exercise with low stress (1 or
-    less) on every injured joint.
+    For an injured user a tie goes first to the exercise with low stress (1 or
+    less) on every injured joint, in every slot.
     """
-    joints = (context or ScoringContext()).injured_joints if protective else ()
+    joints = (context or ScoringContext()).injured_joints
     scored = [
         (_unbounded_score(exercise, goal, role, prefer, context, protective), exercise)
         for exercise in exercises
