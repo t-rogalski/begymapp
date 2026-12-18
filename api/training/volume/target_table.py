@@ -8,8 +8,8 @@ Scaling (minimum and ideal only; the weekly ceiling never moves):
 - strength: x STRENGTH_MIN_RATIO (less volume, more intensity),
 - 2 training days: x TWO_DAY_MIN_RATIO (2x FBW cannot fit 10-20 sets
   per muscle without overloading a session); both stack for strength,
-- intermediate (and advanced) lifters: x LEVEL_MIN_RATIO, rounded up -
-  they need more than MEV to keep progressing. Beginners use MEV.
+- the experience level does not move the targets: intermediate lifters get
+  more sets from the level rules (level_sets.py), not a higher minimum.
 Per-session cap: ceil(weekly max x SESSION_CAP_RATIO[goal]).
 Full-body splits (2-3 days) have no calf slot, so calves are optional there.
 """
@@ -28,7 +28,7 @@ STRENGTH_MIN_RATIO = 0.7
 TWO_DAY_MIN_RATIO = 0.65
 LOW_FREQUENCY_DAYS = 2
 SESSION_CAP_RATIO = {HYPERTROPHY: 0.5, STRENGTH: 0.4}
-LEVEL_MIN_RATIO = {Level.INTERMEDIATE: 1.2, Level.ADVANCED: 1.2}
+LEVEL_MIN_RATIO = {}  # no level-specific minimums
 
 DIRECT_SESSION = (3, 6)  # session (min, ideal) before scaling
 DIRECT_FREQ = (2, 3)

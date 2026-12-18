@@ -9,7 +9,7 @@ result is clamped to MIN_SETS..MAX_SETS.
   the minimums, so they stay as they are.
 - INTERMEDIATE (and ADVANCED): weekly volume in the middle of MAV.
   Compounds with 3 sets get a 4th; accessories of muscles that would
-  stay below the raised minimum get one more.
+  stay near the minimum get one more.
 """
 from typing import NamedTuple
 
