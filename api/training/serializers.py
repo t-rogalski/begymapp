@@ -57,7 +57,7 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
             plans = plans.exclude(pk=self.instance.pk)
         if plans.exists():
             raise serializers.ValidationError(
-                'You already have a training plan with this name.'
+                'Masz już plan treningowy o tej nazwie.'
             )
         return value
 
@@ -97,7 +97,7 @@ class WorkoutSerializer(serializers.ModelSerializer):
             workouts = workouts.exclude(pk=self.instance.pk)
         if workouts.exists():
             raise serializers.ValidationError(
-                'A workout with this name already exists in this plan.'
+                'Trening o tej nazwie jest już w tym planie.'
             )
         return value
 
@@ -105,14 +105,14 @@ class WorkoutSerializer(serializers.ModelSerializer):
         plan = self.context['plan']
         if value > plan.days_per_week:
             raise serializers.ValidationError(
-                'Workout day cannot exceed the plan days per week.'
+                'Dzień treningu nie może przekraczać liczby dni treningowych planu.'
             )
         if self.instance is None and Workout.objects.filter(
             plan=plan,
             day_order=value,
         ).exists():
             raise serializers.ValidationError(
-                'A workout already exists for this day.'
+                'Na ten dzień jest już zaplanowany trening.'
             )
         return value
 

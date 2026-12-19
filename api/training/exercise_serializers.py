@@ -129,7 +129,7 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
             )
         if workout_exercises.exists():
             raise serializers.ValidationError(
-                'This exercise is already in the workout.',
+                'To ćwiczenie jest już w tym treningu.',
             )
         return value
 
@@ -159,7 +159,7 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
             workout_exercises = workout_exercises.exclude(pk=self.instance.pk)
         if workout_exercises.exists():
             raise serializers.ValidationError(
-                'This position is already used in the workout.',
+                'Ta pozycja jest już zajęta w tym treningu.',
             )
         return value
 
@@ -170,7 +170,7 @@ class WorkoutExerciseSerializer(serializers.ModelSerializer):
             ).aggregate(max_position=Max('position'))['max_position'] or 0
             if last_position >= 32767:
                 raise serializers.ValidationError({
-                    'position': 'This workout cannot contain more exercises.',
+                    'position': 'Do tego treningu nie można dodać więcej ćwiczeń.',
                 })
             validated_data['position'] = last_position + 1
         return super().create(validated_data)

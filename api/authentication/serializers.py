@@ -24,7 +24,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         style={'input_type': 'password'},
     )
     username = serializers.CharField(validators=[validate_username, UniqueValidator(
-        queryset=AppUser.objects.all(), message="This username is already taken.")])
+        queryset=AppUser.objects.all(), message="Ta nazwa użytkownika jest już zajęta.")])
     birth_year = serializers.IntegerField(validators=[validate_birth_year])
     height_cm = serializers.IntegerField(validators=[validate_height_cm])
     weight_kg = serializers.DecimalField(
@@ -106,7 +106,7 @@ class LogoutSerializer(serializers.Serializer):
         try:
             self.token = RefreshToken(value)
         except TokenError:
-            raise serializers.ValidationError('Invalid or expired token.')
+            raise serializers.ValidationError('Token jest nieprawidłowy lub wygasł.')
         return value
 
     def save(self):

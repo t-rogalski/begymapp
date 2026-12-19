@@ -71,7 +71,7 @@ def update_profile(request):
 def delete_account(request):
     request.user.delete()
     return Response(
-        {"detail": "Account deleted successfully."},
+        {"detail": "Konto zostało usunięte."},
         status=status.HTTP_200_OK,
     )
 
@@ -105,6 +105,6 @@ def change_password(request):
     serializer.is_valid(raise_exception=True)
     serializer.save()
     return Response(
-        {'detail': 'Password changed successfully.'},
+        {'detail': 'Hasło zostało zmienione.'},
         status=status.HTTP_200_OK,
     )
