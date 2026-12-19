@@ -13,7 +13,6 @@ class VolumeStatus:
 
 class WarningCode:
     FREQUENCY_LOW = 'FREQUENCY_LOW'
-    FREQUENCY_HIGH = 'FREQUENCY_HIGH'
     VOLUME_LOW = 'VOLUME_LOW'
     VOLUME_HIGH = 'VOLUME_HIGH'
 

@@ -12,14 +12,7 @@ def muscle_warnings(volume, sessions):
             WarningCode.FREQUENCY_LOW,
             volume.muscle,
             f'Trenowany {volume.frequency}x w tygodniu, '
-            f'zalecane {target.freq_min}-{target.freq_max}x.',
-        ))
-    elif volume.frequency > target.freq_max:
-        warnings.append(_warning(
-            WarningCode.FREQUENCY_HIGH,
-            volume.muscle,
-            f'Trenowany {volume.frequency}x w tygodniu, '
-            f'zalecane maksymalnie {target.freq_max}x.',
+            f'zalecane co najmniej {target.freq_min}x.',
         ))
 
     if volume.weekly_sets < target.weekly_min:
