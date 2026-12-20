@@ -12,6 +12,7 @@ from .split_templates import (
     STRENGTH,
     get_split_template,
     resolve_training_days,
+    slots_for_goal,
 )
 
 MIN_POOL = 3
@@ -40,7 +41,7 @@ def generate_plan(*, training_days, experience_level, user_form_data):
             'week_day': week_days.get(workout['day_name']),
             'name': workout['day_name'],
             'slots': _generate_slots(
-                workout['slots'], candidates, context,
+                slots_for_goal(workout, goal), candidates, context,
                 goal=goal, experience_level=experience_level,
                 training_days=days_per_week,
             ),
@@ -94,9 +95,9 @@ def _generate_slots(slots, candidates, context, *, goal, experience_level,
     """
     context.start_session()
     generated = []
-    for slot in slots:
+    for order, slot in enumerate(slots, start=1):
         generated.append(_generate_slot(
-            slot, candidates, context, goal=goal,
+            slot, order, candidates, context, goal=goal,
             experience_level=experience_level, training_days=training_days,
         ))
         if generated[-1]['selected_exercise']:
@@ -125,7 +126,8 @@ def _rank_for_slot(slot, candidates, goal, context):
     return ranked
 
 
-def _generate_slot(slot, candidates, context, *, goal, experience_level, training_days):
+def _generate_slot(slot, order, candidates, context, *, goal, experience_level,
+                   training_days):
     pattern = slot['pattern']
     recommendations = _rank_for_slot(slot, candidates, goal, context)
     selected = recommendations[0] if recommendations else None
@@ -133,7 +135,7 @@ def _generate_slot(slot, candidates, context, *, goal, experience_level, trainin
         slot, goal, selected, experience_level, training_days,
     )
     return {
-        'order': slot['order'],
+        'order': order,
         'movement_pattern': pattern,
         'role': slot['role'],
         'selected_exercise': selected,

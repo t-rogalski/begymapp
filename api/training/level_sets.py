@@ -3,13 +3,14 @@
 Templates hold one baseline per goal; a level only moves the number of
 sets (reps, RIR and rest stay as in the template). Rules stack and the
 result is clamped to MIN_SETS..MAX_SETS.
-- BEGINNER: weekly volume near MEV. On 4-6 days accessories (hypertrophy)
-  or secondaries (strength) with slack above the minimum lose a set.
-  2-3 day full-body plans already are the lightest layout that reaches
-  the minimums, so they stay as they are.
+- BEGINNER: weekly volume near MEV. On 4-6 days hypertrophy accessories
+  with slack above the minimum lose a set. 2-3 day full-body plans and
+  strength plans stay as they are (strength plans of 4-6 days already
+  have fewer accessories, see the templates).
 - INTERMEDIATE (and ADVANCED): weekly volume in the middle of MAV.
   Compounds with 3 sets get a 4th; accessories of muscles that would
-  stay near the minimum get one more.
+  stay near the minimum get one more. Strength plans of 4-6 days get no
+  extra accessory sets, so 2/3 of their sets stay in 1-6 reps (Helms).
 """
 from typing import NamedTuple
 
@@ -53,7 +54,6 @@ LEVEL_RULES = {
         # Chest, hamstrings and calves sit right at the minimum: keep them.
         Rule(-1, (ACCESSORY,), (HYPERTROPHY,), (4, 5, 6),
              patterns=(QUADS, LATERAL, REAR_DELT, BICEPS, TRICEPS, CORE)),
-        Rule(-1, (SECONDARY,), (STRENGTH,), (4, 5, 6)),
     ),
     Level.INTERMEDIATE: (
         # Pulls stay at 3: two pulls on every upper/pull day plus heavy
@@ -75,9 +75,10 @@ LEVEL_RULES = {
         Rule(+1, (PRIMARY,), (HYPERTROPHY,), (5,), patterns=(H_PULL,)),
         Rule(+1, (SECONDARY,), (HYPERTROPHY,), (5,), patterns=(V_PULL,)),
         Rule(-1, (ACCESSORY,), (HYPERTROPHY,), (5,), patterns=(LATERAL, REAR_DELT)),
-        # Quad accessories stay: a Bulgarian squat there tops up glutes.
-        Rule(+1, (ACCESSORY,), (STRENGTH,), patterns=(TRICEPS, CALVES, CORE)),
-        Rule(+1, (ACCESSORY,), (STRENGTH,), (2, 3, 4), patterns=(HAMS, BICEPS)),
+        # Strength: only 2-3 day plans, quad accessories stay (a Bulgarian
+        # squat there tops up glutes).
+        Rule(+1, (ACCESSORY,), (STRENGTH,), (2, 3), patterns=(TRICEPS, CALVES, CORE)),
+        Rule(+1, (ACCESSORY,), (STRENGTH,), (2, 3), patterns=(HAMS, BICEPS)),
     ),
 }
 LEVEL_RULES[Level.ADVANCED] = LEVEL_RULES[Level.INTERMEDIATE]

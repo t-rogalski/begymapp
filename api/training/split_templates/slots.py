@@ -55,11 +55,14 @@ CORE_TIMED = {
 
 
 def _slot(role, pattern, h, s, prefer=None):
-    """`prefer`: muscle whose strongest exercises the slot picks first."""
+    """`prefer`: muscle whose strongest exercises the slot picks first.
+
+    `s=None`: the slot is left out of strength plans (see slots_for_goal).
+    """
     slot = {
         'pattern': pattern,
         'role': role,
-        'schemes': {HYPERTROPHY: Scheme(*h), STRENGTH: Scheme(*s)},
+        'schemes': {HYPERTROPHY: Scheme(*h), STRENGTH: Scheme(*s) if s else None},
     }
     if prefer:
         slot['prefer'] = prefer
@@ -76,6 +79,11 @@ def S(pattern, *, h, s, prefer=None):  # noqa: N802
 
 def A(pattern, *, h, s, prefer=None):  # noqa: N802
     return _slot(ACCESSORY, pattern, h, s, prefer)
+
+
+def slots_for_goal(workout, goal):
+    """The workout's slots used by `goal` (slots without a scheme are skipped)."""
+    return [slot for slot in workout['slots'] if slot['schemes'][goal]]
 
 
 def _workout(day_name, *slots):

@@ -9,6 +9,11 @@ Each slot: P / S / A(pattern, h=..., s=...):
 - h = hypertrophy, s = strength: (sets, reps_min, reps_max, rir, rest_sec).
 Beginners get the same values without RIR.
 
+Rep ranges follow Helms et al.: each range lies in one of their bands
+(1-6, 6-12, 12-20 reps) and 2/3-3/4 of the sets fall in 6-12 reps for
+hypertrophy and in 1-6 reps for strength. `s=None` leaves an accessory out
+of strength plans (4-6 days have fewer accessories, so the heavy share holds).
+
 Edit the templates in this folder, one file per number of training days:
 days_2_fbw.py, days_3_fbw.py, days_4_upper_lower.py, days_5_upper_lower_ppl.py,
 days_6_ppl.py. Patterns and the P / S / A helpers live in slots.py.
@@ -32,6 +37,7 @@ from .slots import (  # noqa: F401  (re-exported for the generator)
     SLOT_PATTERN_SOURCES,
     SLOT_ROLES,
     STRENGTH,
+    slots_for_goal,
 )
 
 SPLIT_TEMPLATES = {
