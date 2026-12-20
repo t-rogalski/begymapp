@@ -3,15 +3,15 @@ from collections import defaultdict
 
 from .results import MuscleContribution, MuscleVolume, PlanVolume, SessionRef
 from .session_rating import rate_session, weekly_status
-from .volume_targets import VolumeTargets
+from .volume_targets import VolumeTargets, is_direct
 from .volume_warnings import muscle_warnings
 
 
 class VolumeCalculator:
     """Counts effective sets per muscle per session and rates them.
 
-    sets(slot, muscle) = slot.sets x (1.0 if direct else 0.5)
-    where "direct" means the exercise's weight for the muscle >= 0.75.
+    sets(slot, muscle) = slot.sets x weight, where the exercise's weight for
+    the muscle is 1.0 (direct) or 0.5 (indirect).
     Back is one muscle (lats + upper + lower back), so nothing is counted twice.
     """
 
@@ -31,8 +31,8 @@ class VolumeCalculator:
         for session in sessions:
             for slot in session.slots:
                 for muscle, weight in slot.muscle_weights.items():
-                    direct = self.targets.is_direct(float(weight))
-                    sets = slot.sets * self.set_value(direct)
+                    direct = is_direct(weight)
+                    sets = slot.sets * float(weight)
                     session_sets[muscle][session.id] += sets
                     raw_sets[muscle][direct] += slot.sets
                     previous = contributions[muscle].get(slot.exercise_id)
@@ -61,9 +61,6 @@ class VolumeCalculator:
             muscles=muscles,
             warnings=warnings,
         )
-
-    def set_value(self, direct):
-        return self.targets.direct_set_value if direct else self.targets.indirect_set_value
 
     def _muscle_volume(self, muscle, group, target, sets_by_session, sessions,
                        raw_sets, contributions):

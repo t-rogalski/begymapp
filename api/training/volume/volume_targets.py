@@ -1,20 +1,16 @@
 """Weekly volume targets, counted in fractional SETS per muscle.
 
-A set counts fully for a muscle the exercise trains as prime mover
-(weight >= DIRECT_WEIGHT_THRESHOLD) and as INDIRECT_SET_VALUE for a
-synergist / stabiliser (e.g. triceps on a bench press). The numbers live
-in target_table.py, one table per training goal.
+A set counts as the exercise's weight for the muscle: 1.0 for a prime
+mover (direct) and 0.5 for a synergist (indirect, e.g. triceps on a bench
+press). The numbers live in target_table.py, one table per training goal.
 """
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
-from fitness.models import Exercise
+from fitness.models.exercise_muscles import DIRECT_WEIGHT
 
 from .target_table import DEFAULT_GOAL, GOALS, level_key, relevant_days, targets_for
 
-DIRECT_WEIGHT_THRESHOLD = Exercise.PRIMARY_WEIGHT_THRESHOLD
-DIRECT_SET_VALUE = 1.0
-INDIRECT_SET_VALUE = 0.5
 # A session counts as training a muscle from this many effective sets.
 MIN_SETS_TO_COUNT_SESSION = 2
 
@@ -43,9 +39,6 @@ def _frozen(config):
 class VolumeTargets:
     muscles: MappingProxyType = field(default_factory=lambda: MappingProxyType({}))
     goal: str = DEFAULT_GOAL
-    direct_weight_threshold: float = DIRECT_WEIGHT_THRESHOLD
-    direct_set_value: float = DIRECT_SET_VALUE
-    indirect_set_value: float = INDIRECT_SET_VALUE
     min_sets_to_count_session: float = MIN_SETS_TO_COUNT_SESSION
 
     @classmethod
@@ -60,8 +53,7 @@ class VolumeTargets:
     def for_muscle(self, muscle):
         return self.muscles.get(muscle)
 
-    def is_direct(self, weight):
-        return weight >= self.direct_weight_threshold
 
-    def set_value(self, weight):
-        return self.direct_set_value if self.is_direct(weight) else self.indirect_set_value
+def is_direct(weight):
+    """Whether the exercise trains the muscle directly (weight 1.0)."""
+    return float(weight) == float(DIRECT_WEIGHT)

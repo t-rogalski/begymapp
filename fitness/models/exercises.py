@@ -137,9 +137,6 @@ class Exercise(models.Model):
     def __str__(self):
         return self.name
 
-    # A muscle with at least this weight is trained directly by the exercise.
-    PRIMARY_WEIGHT_THRESHOLD = 0.75
-
 
 class WorkoutExercise(models.Model):
     workout = models.ForeignKey(Workout, on_delete=models.CASCADE)

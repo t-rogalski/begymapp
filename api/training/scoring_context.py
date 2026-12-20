@@ -11,8 +11,7 @@ MAX_AXIAL_LOAD = 3
 def primary_muscles(exercise):
     """Names of the muscles the exercise trains directly."""
     return {
-        link.muscle.name for link in exercise.muscle_weights.all()
-        if link.weight >= Exercise.PRIMARY_WEIGHT_THRESHOLD
+        link.muscle.name for link in exercise.muscle_weights.all() if link.is_direct
     }
 
 
