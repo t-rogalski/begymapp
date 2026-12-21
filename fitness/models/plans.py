@@ -14,6 +14,12 @@ class TrainingPlan(models.Model):
         choices=AppUser.ExperienceLevel.choices,
         default=AppUser.ExperienceLevel.INTERMEDIATE,
     )
+    # Picks the volume targets; kept when the user's own goal changes.
+    goal = models.CharField(
+        max_length=20,
+        choices=AppUser.Goal.choices,
+        default=AppUser.Goal.HYPERTROPHY,
+    )
     mesocycle_weeks = models.PositiveSmallIntegerField(
         blank=True,
         null=True,

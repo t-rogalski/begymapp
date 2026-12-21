@@ -15,9 +15,7 @@ from .service import calculate_plan_volume, calculate_preview_volume
 @permission_classes([IsAuthenticated])
 def plan_volume(request, plan_id):
     plan = get_object_or_404(TrainingPlan, id=plan_id, user=request.user)
-    return Response(PlanVolumeSerializer(
-        calculate_plan_volume(plan, goal=request.user.goal),
-    ).data)
+    return Response(PlanVolumeSerializer(calculate_plan_volume(plan)).data)
 
 
 @extend_schema(

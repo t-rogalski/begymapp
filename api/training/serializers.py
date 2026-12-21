@@ -10,6 +10,7 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
         choices=AppUser.ExperienceLevel.choices,
         required=False,
     )
+    goal = serializers.ChoiceField(choices=AppUser.Goal.choices, required=False)
     mesocycle_weeks = serializers.IntegerField(
         min_value=1,
         allow_null=True,
@@ -32,6 +33,7 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
             'created_at',
             'days_per_week',
             'experience_level',
+            'goal',
             'mesocycle_weeks',
             'is_generated',
             'recommended_schedule',
@@ -68,16 +70,17 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
             )
         return value
 
+    def validate_goal(self, value):
+        if self.instance is not None:
+            raise serializers.ValidationError('Celu planu nie można edytować.')
+        return value
+
     def create(self, validated_data):
+        """The user's own level and goal fill in what the request leaves out."""
         user = self.context['request'].user
-        return TrainingPlan.objects.create(
-            user=user,
-            experience_level=validated_data.pop(
-                'experience_level',
-                user.experience_level,
-            ),
-            **validated_data,
-        )
+        validated_data.setdefault('experience_level', user.experience_level)
+        validated_data.setdefault('goal', user.goal)
+        return TrainingPlan.objects.create(user=user, **validated_data)
 
 
 class WorkoutSerializer(serializers.ModelSerializer):

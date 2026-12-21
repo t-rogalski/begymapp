@@ -11,10 +11,10 @@ def calculator_for(goal, training_days=None, level=None):
 
 
 def calculate_plan_volume(plan, goal=None, calculator=None):
-    """Targets follow the plan's own level (stored when it was created)."""
+    """Targets follow the plan's own goal and level (stored with the plan)."""
     sessions = load_plan_sessions(plan)
     calculator = calculator or calculator_for(
-        goal or plan.user.goal, len(sessions), plan.experience_level,
+        goal or plan.goal, len(sessions), plan.experience_level,
     )
     return calculator.calculate(sessions, load_muscle_groups())
 
